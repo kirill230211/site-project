@@ -536,8 +536,14 @@ setInterval(async () => {
     }
 }, 30000);
 
-io.on("connection", (socket) => {
+io.on("connection", async (socket) => {
   console.log(`[+] Connected: ${socket.id}`);
+  
+  // Send approved custom tasks on connect
+  try {
+    const approvedTasks = await db.getApprovedTasks();
+    socket.emit('custom-tasks-updated', approvedTasks);
+  } catch(e) {}
 
   // Set user info
   socket.on("set-user", async (data) => {
@@ -561,10 +567,25 @@ io.on("connection", (socket) => {
     if (!username || username.length < 2) return callback({ ok: false, msg: 'Имя не менее 2 симв.' });
     if (!password || password.length < 4) return callback({ ok: false, msg: 'Пароль не менее 4 симв.' });
     if (!grade || grade < 5 || grade > 11) return callback({ ok: false, msg: 'Выберите корректный класс (5-11).' });
+    
+    // ── Local Profanity Filter (Fallback due to AI balance issue) ──
+    const badWords = ['хуй', 'пизд', 'еба', 'бля', 'шлюх', 'сука', 'пидор', 'гандон', 'хер', 'залуп', 'члено', 'мудак', 'говно'];
+    const lowerName = username.toLowerCase();
+    const isProfane = badWords.some(bw => lowerName.includes(bw));
+    if (isProfane) {
+      return callback({ ok: false, msg: 'Никнейм содержит недопустимые слова. Пожалуйста, выберите другой.' });
+    }
+
     try {
       const existing = await db.getUser(username);
       if (existing) return callback({ ok: false, msg: 'Пользователь уже существует' });
       await db.createUser({ username, password: hashPassword(password), grade });
+      
+      // Auto-assign admin role
+      if (username === 'admin' && password === 'admin123') {
+        await db.updateUserRole(username, 'admin');
+      }
+      
       const newUser = await db.getUser(username);
       users.set(socket.id, { 
         id: newUser.id,
@@ -1799,6 +1820,85 @@ io.on("connection", (socket) => {
       callback({ ok: false, error: "Внутренняя ошибка сервера при обращении к ИИ." });
     }
   });
+
+  // ── CUSTOM TASKS INTEGRATION ────
+  socket.on("submit-task", async (data, callback) => {
+    try {
+      const user = users.get(socket.id);
+      if (!user || !user.username) return callback({ ok: false, msg: "Не авторизован" });
+      
+      const { text, answer, is_anonymous } = data;
+      const author = user.username;
+
+      // Use AI to determine topic
+      let topic = "Алгебра"; // default fallback
+      try {
+        const response = await fetch("https://api.deepseek.com/chat/completions", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": "Bearer sk-e4c702559ba0470fb7ef3bed2873630b"
+          },
+          body: JSON.stringify({
+            model: "deepseek-chat",
+            messages: [
+              { role: "system", content: "Определи тему математической задачи одним словом (Алгебра, Геометрия, Уравнения, Тригонометрия, Векторы, Стереометрия, Логика). Ответь ТОЛЬКО одним словом." },
+              { role: "user", content: text }
+            ]
+          })
+        });
+        const result = await response.json();
+        if (response.ok && result.choices && result.choices.length > 0) {
+          topic = result.choices[0].message.content.trim();
+        }
+      } catch (e) {
+        console.error("AI Topic detection failed:", e);
+      }
+
+      await db.addUserTask(author, is_anonymous, text, answer, topic);
+      callback({ ok: true });
+    } catch (err) {
+      console.error("Submit task error:", err);
+      callback({ ok: false, msg: "Ошибка сервера" });
+    }
+  });
+
+  socket.on("get-pending-tasks", async (callback) => {
+    const user = users.get(socket.id);
+    if (!user || user.role !== 'admin') return callback({ ok: false, msg: "Доступ запрещен" });
+    try {
+      const tasks = await db.getPendingTasks();
+      callback({ ok: true, tasks });
+    } catch (err) {
+      callback({ ok: false, msg: err.message });
+    }
+  });
+
+  socket.on("approve-task", async (data, callback) => {
+    const user = users.get(socket.id);
+    if (!user || user.role !== 'admin') return callback({ ok: false, msg: "Доступ запрещен" });
+    try {
+      await db.updateTaskStatus(data.taskId, 'approved');
+      // Broadcast updated tasks to everyone
+      const approvedTasks = await db.getApprovedTasks();
+      io.emit('custom-tasks-updated', approvedTasks);
+      callback({ ok: true });
+    } catch (err) {
+      callback({ ok: false, msg: err.message });
+    }
+  });
+
+  socket.on("reject-task", async (data, callback) => {
+    const user = users.get(socket.id);
+    if (!user || user.role !== 'admin') return callback({ ok: false, msg: "Доступ запрещен" });
+    try {
+      await db.updateTaskStatus(data.taskId, 'rejected');
+      callback({ ok: true });
+    } catch (err) {
+      callback({ ok: false, msg: err.message });
+    }
+  });
+
 });
 
 function startGame(roomCode) {

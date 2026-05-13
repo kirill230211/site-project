@@ -4798,4 +4798,46 @@ input:checked + .slider:before {
   }
 }
 
+/* ── Submit Task Form ────────────────────────────────────────────── */
+.submit-task-form textarea,
+.submit-task-form input[type="text"] {
+  font-family: inherit;
+  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.submit-task-form textarea:focus,
+.submit-task-form input[type="text"]:focus {
+  border-color: var(--accent-blue) !important;
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+  outline: none;
+}
+
+.submit-task-form label {
+  color: var(--text-primary, #e2e8f0);
+}
+
+/* ── Pending Task Cards (Admin Moderation) ────────────────────────── */
+.pending-task-card {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.pending-task-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+}
+
+.pending-task-card code {
+  font-family: 'JetBrains Mono', 'Fira Code', monospace;
+  font-size: 0.9rem;
+  color: #34d399;
+}
+
+/* ── Theory Hero Images ──────────────────────────────────────────── */
+.theory-hero-img img {
+  transition: transform 0.4s ease;
+}
+
+.theory-hero-img:hover img {
+  transform: scale(1.02);
+}
 

@@ -66,6 +66,12 @@
     navigateTo('lobby');
   });
 
+  // ── Custom Tasks from server ──
+  socket.on('custom-tasks-updated', (tasks) => {
+    state.customTasks = tasks || [];
+    console.log(`[✅] Received ${state.customTasks.length} custom tasks from server`);
+  });
+
   // ──── State ────
   const state = {
     currentUser: null,
@@ -99,6 +105,7 @@
       history: []
     },
     pendingTournamentJoin: null,
+    customTasks: [],
     bots: [
       { id: 'novice', name: 'Стажёр-бот', rating: 500, avatar: '🐣', desc: 'Только учится основам математики. Часто ошибается и долго думает.', time: '8-12 сек', accuracy: '70%', role: 'Новичок' },
       { id: 'amateur', name: 'Любитель-бот', rating: 1000, avatar: '👨‍🎓', desc: 'Уже уверенно решает базовые примеры. Неплохой соперник для разминки.', time: '5-8 сек', accuracy: '85%', role: 'Ученик' },
@@ -796,6 +803,16 @@
     ];
 
 
+    const gradeImages = {
+      '5 КЛАСС': '/images/theory_algebra.png',
+      '6 КЛАСС': '/images/theory_algebra.png',
+      '7 КЛАСС': '/images/theory_geometry.png',
+      '8 КЛАСС': '/images/theory_geometry.png',
+      '9 КЛАСС': '/images/theory_algebra.png',
+      '10 КЛАСС': '/images/theory_trigonometry.png',
+      '11 КЛАСС': '/images/theory_stereometry.png'
+    };
+
     el.innerHTML = `
       <h1>📚 Теория по математике (5–11 классы)</h1>
       <p class="theory-subtitle">Объяснения в формате учебника: по каждой теме + пример решения</p>
@@ -807,6 +824,10 @@
               <small>${g.intro}</small>
             </summary>
             <div class="theory-sections">
+              ${gradeImages[g.grade] ? `
+              <div class="theory-hero-img" style="margin-bottom:20px;">
+                <img src="${gradeImages[g.grade]}" alt="${g.grade}" style="width:100%;max-height:220px;object-fit:cover;border-radius:14px;box-shadow:0 8px 32px rgba(0,0,0,0.4);"/>
+              </div>` : ''}
               ${g.sections.map(s => `
                 <article class="theory-topic">
                   <h3>${s.title}</h3>
@@ -1234,8 +1255,8 @@
           return { question: `Найдите расстояние (модуль разности) между точками A(${a}) и B(${b}) на координатной прямой.`, correct: String(b - a), type: 'math' };
       }},
       { grade: '6', topic: 'topic-geom6', label: 'Геометрия и логика', gen: () => {
-          const r = randomInt(2, 8);
-          return { question: `Длина окружности равна ${2*r}π. Найдите площадь круга, разделенную на π (ответ должен быть просто числом).`, correct: String(r*r), type: 'geometry', draw: 'circle' };
+          const r = randomInt(3, 10);
+          return { question: `Радиус круга равен ${r}. Найдите его площадь, разделенную на π (ответ — просто число).`, correct: String(r*r), type: 'geometry', draw: 'circle' };
       }},
 
       // 7 КЛАСС
@@ -1289,15 +1310,15 @@
               () => { const x1 = randomInt(1, 4), x2 = randomInt(5, 9); return { question: `Решите уравнение: (x - ${x1})(x - ${x2}) = 0. Найдите сумму корней.`, correct: String(x1 + x2), type: 'math' }; }
             ],
             medium: [
-              () => { const x1 = randomInt(1, 4), x2 = randomInt(5, 9); return { question: `Решите неравенство методом интервалов: (x - ${x1})(x - ${x2}) < 0. В ответ запишите количество целых решений.`, correct: String(x2 - x1 - 1), type: 'intervals', roots: [x1, x2], targetSign: '<' }; },
-              () => { const sum = randomInt(5, 15), prod = randomInt(4, 30); const arr = Array.from({length: sum}, (_, i) => i).filter(x => x * (sum - x) === prod); const max_r = arr.length ? Math.max(...arr) : sum; return { question: `По теореме Виета сумма корней равна ${sum}, а произведение ${prod}. Найдите больший корень.`, correct: String(max_r), type: 'math' }; }
+              () => { const x1 = randomInt(1, 4), x2 = randomInt(5, 9); return { question: `Уравнение x² - ${x1+x2}x + ${x1*x2} = 0 имеет два корня. Найдите их сумму.`, correct: String(x1 + x2), type: 'math' }; },
+              () => { const a = randomInt(2, 6), b = randomInt(3, 8); return { question: `Найдите значение выражения: ${a}² + ${b}².`, correct: String(a*a + b*b), type: 'math' }; }
             ],
             hard: [
-              () => { const a = randomInt(2, 4); return { question: `Упростите выражение $$\\sqrt{${a*a * 2}} - ${a}\\sqrt{2}$$`, correct: '0', type: 'math' }; },
-              () => { const x1 = -randomInt(1, 5), x2 = randomInt(1, 5); return { question: `Неравенство $x^2 + ${-(x1+x2)}x + ${x1*x2} \\le 0$. Найдите сумму наибольшего и наименьшего целого решения.`, correct: String(x1 + x2), type: 'math' }; }
+              () => { const a = randomInt(2, 5); return { question: `Упростите: √(${a*a * 4}) + √(${a*a * 9}). В ответе укажите число.`, correct: String(a*2 + a*3), type: 'math' }; },
+              () => { const x1 = randomInt(1, 5), x2 = randomInt(1, 5); return { question: `Уравнение x² - ${x1+x2}x + ${x1*x2} = 0. Найдите произведение корней.`, correct: String(x1 * x2), type: 'math' }; }
             ],
             olympiad: [
-              () => { const x = randomInt(2, 5); return { question: `Решите иррациональное уравнение: $$\\sqrt{x + ${x*x - x}} = ${x}$$.`, correct: String(x), type: 'math' }; }
+              () => { const x = randomInt(2, 5); return { question: `Решите уравнение: √(x + ${x*x - x}) = ${x}. Найдите x.`, correct: String(x), type: 'math' }; }
             ]
           };
           const selectedTypes = types[level] || types.medium;
@@ -1341,7 +1362,9 @@
 
       // 10 КЛАСС
       { grade: '10', topic: 'topic-alg10', label: 'Тригонометрия и функции', gen: () => {
-          return { question: `Если sin(α) = 0.6, α - острый угол прямоугольного треугольника, найдите cos(α). Запишите в виде десятичной дроби (пример: 0,5).`, correct: '0.8', type: 'math' };
+          const pairs = [[3,4,5],[5,12,13],[8,15,17],[7,24,25]];
+          const [a,b,c] = pairs[randomInt(0, pairs.length-1)];
+          return { question: `В прямоугольном треугольнике катеты равны ${a} и ${b}, гипотенуза равна ${c}. Найдите sin(α), если α — угол против катета ${a}. Ответ запишите в виде несократимой дроби (например 3/5).`, correct: `${a}/${c}`, type: 'math' };
       }},
       { grade: '10', topic: 'topic-geom10', label: 'Стереометрия (Многогранники)', gen: () => {
           const a = randomInt(4, 9);
@@ -1362,6 +1385,25 @@
           return { question: `Дано z = ${re} + ${im}i. Вычислите произведение Re(z) на Im(z).`, correct: String(re * im), type: 'math' };
       }}
     ];
+
+    // ── Integrate approved custom tasks from server ──
+    if (state.customTasks && state.customTasks.length > 0) {
+      state.customTasks.forEach(ct => {
+        const topicMap = {
+          'Алгебра': 'topic-alg7', 'Геометрия': 'topic-geom7', 'Уравнения': 'topic-alg8',
+          'Тригонометрия': 'topic-alg10', 'Векторы': 'topic-geom11',
+          'Стереометрия': 'topic-geom10', 'Логика': 'topic-geom6'
+        };
+        const topicKey = topicMap[ct.topic] || 'topic-alg7';
+        const authorTag = ct.is_anonymous ? '' : ` (Автор: ${ct.author})`;
+        bank.push({
+          grade: '7', topic: topicKey, label: `👤 Задача от игрока${authorTag}`,
+          gen: () => ({ question: ct.task_text, correct: ct.answer, type: 'math' })
+        });
+      });
+    }
+
+    return bank;
   }
 
   function pickPracticeTask(filter, level = 'medium') {
@@ -2692,6 +2734,8 @@
             <button class="profile-tab-btn" data-tab="history">📜 История</button>
             <button class="profile-tab-btn" data-tab="achievements">🏅 Достижения</button>
             <button class="profile-tab-btn" data-tab="tournament">🏆 Турниры</button>
+            <button class="profile-tab-btn" data-tab="mytasks">✏️ Задачи</button>
+            ${user.role === 'admin' ? '<button class="profile-tab-btn" data-tab="moderation">🛡️ Модерация</button>' : ''}
           </div>
           <div class="profile-tab-pane active" id="ptab-stats">
             <div class="profile-charts-row">
@@ -2728,6 +2772,33 @@
               ${buildSparklineSVG(tournHistory, 400, 100)}
             </div>
           </div>
+          <div class="profile-tab-pane" id="ptab-mytasks">
+            <div class="profile-chart-card">
+              <div class="profile-chart-title">✏️ Предложить задачу</div>
+              <p style="color:var(--text-secondary);margin-bottom:16px;">Вы можете предложить свою задачу. Нейросеть автоматически определит тему, а администратор одобрит её после модерации.</p>
+              <div class="submit-task-form">
+                <label style="font-weight:600;margin-bottom:6px;display:block;">Условие задачи:</label>
+                <textarea id="task-submit-text" class="form-input" rows="4" placeholder="Например: Найдите площадь треугольника со сторонами 3, 4 и 5." style="width:100%;resize:vertical;margin-bottom:12px;background:rgba(0,0,0,0.3);color:#fff;border:1px solid rgba(255,255,255,0.1);padding:12px;border-radius:10px;font-size:0.95rem;"></textarea>
+                <label style="font-weight:600;margin-bottom:6px;display:block;">Правильный ответ:</label>
+                <input type="text" id="task-submit-answer" class="form-input" placeholder="Например: 6" style="width:100%;margin-bottom:12px;background:rgba(0,0,0,0.3);color:#fff;border:1px solid rgba(255,255,255,0.1);padding:12px;border-radius:10px;font-size:0.95rem;"/>
+                <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;">
+                  <input type="checkbox" id="task-submit-anon" style="width:18px;height:18px;"/>
+                  <label for="task-submit-anon" style="cursor:pointer;">Скрыть мой никнейм (опубликовать анонимно)</label>
+                </div>
+                <button class="btn btn-primary" id="task-submit-btn" style="width:100%;">📤 Отправить задачу на модерацию</button>
+                <div id="task-submit-status" style="margin-top:12px;text-align:center;"></div>
+              </div>
+            </div>
+          </div>
+          ${user.role === 'admin' ? `
+          <div class="profile-tab-pane" id="ptab-moderation">
+            <div class="profile-chart-card">
+              <div class="profile-chart-title">🛡️ Модерация задач</div>
+              <p style="color:var(--text-secondary);margin-bottom:16px;">Задачи, ожидающие вашего одобрения:</p>
+              <button class="btn btn-secondary" id="refresh-pending-btn" style="margin-bottom:16px;">🔄 Обновить список</button>
+              <div id="pending-tasks-list" style="display:flex;flex-direction:column;gap:12px;"><p style="color:var(--text-muted);text-align:center;">Нажмите "Обновить" для загрузки</p></div>
+            </div>
+          </div>` : ''}
           <div class="profile-actions-bar">
             <button class="btn btn-primary" id="profile-duel-btn">🏠 Создать комнату</button>
             <button class="btn btn-secondary" id="profile-search-btn">🔍 Найти соперника</button>
@@ -2749,6 +2820,77 @@
         $('#profile-search-btn').addEventListener('click', () => { renderMatchmaking(); navigateTo('matchmaking'); });
         $('#profile-solo-btn').addEventListener('click', () => { renderSoloSetup('blitz'); navigateTo('solo-setup'); });
         $('#profile-back-btn').addEventListener('click', () => navigateTo('home'));
+
+        // ── Task Submission Handler ──
+        const submitBtn = $('#task-submit-btn');
+        if (submitBtn) {
+          submitBtn.addEventListener('click', () => {
+            const text = $('#task-submit-text')?.value?.trim();
+            const answer = $('#task-submit-answer')?.value?.trim();
+            const is_anonymous = $('#task-submit-anon')?.checked || false;
+            const statusEl = $('#task-submit-status');
+            if (!text || text.length < 10) { statusEl.innerHTML = '<span style="color:#f87171">⚠️ Условие задачи слишком короткое (мин. 10 символов)</span>'; return; }
+            if (!answer) { statusEl.innerHTML = '<span style="color:#f87171">⚠️ Укажите правильный ответ</span>'; return; }
+            submitBtn.disabled = true;
+            statusEl.innerHTML = '<span style="color:#60a5fa">⏳ Нейросеть определяет тему...</span>';
+            socket.emit('submit-task', { text, answer, is_anonymous }, (res) => {
+              submitBtn.disabled = false;
+              if (res.ok) {
+                statusEl.innerHTML = '<span style="color:#34d399">✅ Задача отправлена на модерацию!</span>';
+                $('#task-submit-text').value = '';
+                $('#task-submit-answer').value = '';
+                $('#task-submit-anon').checked = false;
+              } else {
+                statusEl.innerHTML = `<span style="color:#f87171">❌ ${res.msg || 'Ошибка'}</span>`;
+              }
+            });
+          });
+        }
+
+        // ── Admin Moderation Panel ──
+        const refreshBtn = $('#refresh-pending-btn');
+        if (refreshBtn) {
+          const loadPending = () => {
+            socket.emit('get-pending-tasks', (res) => {
+              const list = $('#pending-tasks-list');
+              if (!list) return;
+              if (!res.ok) { list.innerHTML = '<p style="color:#f87171">Ошибка загрузки</p>'; return; }
+              if (!res.tasks.length) { list.innerHTML = '<p style="color:var(--text-muted);text-align:center;">🎉 Нет задач на модерации</p>'; return; }
+              list.innerHTML = res.tasks.map(t => `
+                <div class="pending-task-card" style="background:rgba(0,0,0,0.3);padding:16px;border-radius:12px;border:1px solid rgba(255,255,255,0.1);">
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                    <span style="font-weight:600;">👤 ${t.is_anonymous ? 'Аноним' : t.author}</span>
+                    <span style="color:var(--text-secondary);font-size:0.85rem;">Тема: ${t.topic || '—'}</span>
+                  </div>
+                  <p style="margin-bottom:8px;"><strong>Условие:</strong> ${t.task_text}</p>
+                  <p style="margin-bottom:12px;"><strong>Ответ:</strong> <code style="background:rgba(0,0,0,0.4);padding:2px 8px;border-radius:4px;">${t.answer}</code></p>
+                  <div style="display:flex;gap:8px;">
+                    <button class="btn btn-primary approve-task-btn" data-id="${t.id}" style="flex:1;">✅ Одобрить</button>
+                    <button class="btn btn-ghost reject-task-btn" data-id="${t.id}" style="flex:1;border:1px solid rgba(248,113,113,0.5);color:#f87171;">❌ Отклонить</button>
+                  </div>
+                </div>
+              `).join('');
+              list.querySelectorAll('.approve-task-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                  socket.emit('approve-task', { taskId: parseInt(btn.dataset.id) }, (r) => {
+                    if (r.ok) { showToast('✅ Задача одобрена!', 'success'); loadPending(); }
+                    else showToast('Ошибка: ' + r.msg, 'error');
+                  });
+                });
+              });
+              list.querySelectorAll('.reject-task-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                  socket.emit('reject-task', { taskId: parseInt(btn.dataset.id) }, (r) => {
+                    if (r.ok) { showToast('❌ Задача отклонена', 'info'); loadPending(); }
+                    else showToast('Ошибка: ' + r.msg, 'error');
+                  });
+                });
+              });
+            });
+          };
+          refreshBtn.addEventListener('click', loadPending);
+          loadPending();
+        }
       });
     });
   }

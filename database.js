@@ -201,8 +201,21 @@ async function initDB() {
         PRIMARY KEY(user_id, grade)
       )
     `);
+    // ── CUSTOM TASKS TABLE ──────────────────────────────────────────────
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS user_tasks (
+        id SERIAL PRIMARY KEY,
+        author VARCHAR(255),
+        is_anonymous BOOLEAN DEFAULT false,
+        task_text TEXT NOT NULL,
+        answer VARCHAR(255) NOT NULL,
+        topic VARCHAR(100),
+        status VARCHAR(50) DEFAULT 'pending',
+        created_at BIGINT
+      )
+    `);
+    console.log('[DB] user_tasks table initialized');
     console.log('[DB] Detailed history and tournament rating tables ready');
-
   } finally {
     client.release();
   }
@@ -683,6 +696,31 @@ async function getRatingHistory(username, mode = 'duel', limit = 20) {
   }
 }
 
+// ── CUSTOM TASKS METHODS ──────────────────────────────────────────────
+async function addUserTask(author, is_anonymous, task_text, answer, topic) {
+  const query = `
+    INSERT INTO user_tasks (author, is_anonymous, task_text, answer, topic, status, created_at)
+    VALUES ($1, $2, $3, $4, $5, 'pending', $6)
+    RETURNING *;
+  `;
+  const res = await pool.query(query, [author, is_anonymous, task_text, answer, topic, Date.now()]);
+  return res.rows[0];
+}
+
+async function getPendingTasks() {
+  const res = await pool.query(`SELECT * FROM user_tasks WHERE status = 'pending' ORDER BY created_at ASC`);
+  return res.rows;
+}
+
+async function getApprovedTasks() {
+  const res = await pool.query(`SELECT * FROM user_tasks WHERE status = 'approved'`);
+  return res.rows;
+}
+
+async function updateTaskStatus(id, status) {
+  await pool.query(`UPDATE user_tasks SET status = $1 WHERE id = $2`, [status, id]);
+}
+
 module.exports = {
   recordRatingChange,
   getRatingHistory,
@@ -718,5 +756,10 @@ module.exports = {
   getBestResultsPerMode,
   recordMatchTurns,
   getDetailedHistory,
-  getTournamentRatingForGrade
+  getTournamentRatingForGrade,
+  
+  addUserTask,
+  getPendingTasks,
+  getApprovedTasks,
+  updateTaskStatus
 };
