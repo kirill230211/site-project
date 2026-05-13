@@ -26,6 +26,54 @@ const glicko2 = require('glicko2-lite');
 
 function hashPassword(pw) { return Buffer.from(pw + '__sciduel_salt').toString('base64'); }
 
+async function validateNickname(username) {
+  const badWords = ['хуй', 'пизд', 'еба', 'бля', 'шлюх', 'сука', 'пидор', 'гандон', 'хер', 'залуп', 'члено', 'мудак', 'говно'];
+  const lowerName = String(username || '').toLowerCase();
+
+  if (badWords.some(bw => lowerName.includes(bw))) {
+    return { ok: false, msg: 'Никнейм содержит недопустимые слова. Пожалуйста, выберите другой.' };
+  }
+
+  try {
+    const aiResponse = await fetch("https://api.deepseek.com/chat/completions", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer sk-e4c702559ba0470fb7ef3bed2873630b"
+      },
+      body: JSON.stringify({
+        model: "deepseek-chat",
+        messages: [
+          { role: "system", content: "Проверь никнейм пользователя на цензуру, оскорбления и непристойности. Ответь только одним словом: OK или BAD." },
+          { role: "user", content: username }
+        ]
+      })
+    });
+    const aiResult = await aiResponse.json();
+    if (aiResponse.ok && aiResult.choices && aiResult.choices.length > 0) {
+      const status = aiResult.choices[0].message.content.trim().toUpperCase();
+      if (status.includes('BAD')) {
+        return { ok: false, msg: 'Ваш никнейм не прошел модерацию ИИ. Попробуйте более приличное имя.' };
+      }
+    }
+  } catch (e) {
+    console.error("AI Moderation failed (nick):", e);
+  }
+
+  return { ok: true };
+}
+
+async function recordSolvedStatsForUser(username, { solvedDelta = 0, correctDelta = 0, wrongDelta = 0 }) {
+  if (!username) return;
+  const user = await db.getUser(username);
+  if (!user) return;
+  await db.updateUserStats(username, {
+    totalSolved: (user.totalSolved || 0) + solvedDelta,
+    correctAnswers: (user.correctAnswers || 0) + correctDelta,
+    wrongAnswers: (user.wrongAnswers || 0) + wrongDelta
+  });
+}
+
 const rooms = new Map();       // roomCode -> room object
 const waitingQueue = [];       // players waiting for matchmaking
 const users = new Map();       // socketId -> user info
@@ -344,7 +392,9 @@ async function endGame(roomCode) {
       : (room.difficulty || 'easy');
 
     const statsUpdate = {
-      totalSolved: (p1Db.totalSolved || 0) + p1.score,
+      totalSolved: (p1Db.totalSolved || 0) + (p1.correctAnswersRound || 0),
+      correctAnswers: (p1Db.correctAnswers || 0) + (p1.correctAnswersRound || 0),
+      wrongAnswers: (p1Db.wrongAnswers || 0) + (p1.wrongAnswersRound || 0),
       totalGames:  (p1Db.totalGames  || 0) + 1,
       xp: (p1Db.xp || 0) + (isWin ? 50 : 20) + (p1.score * 5)
     };
@@ -378,7 +428,9 @@ async function endGame(roomCode) {
     const matchMode = room.difficulty || 'easy';
     
     updatePromises.push(db.updateUserStats(p2.name, {
-      totalSolved:   (p2Db.totalSolved  || 0) + p2.score,
+      totalSolved:   (p2Db.totalSolved  || 0) + (p2.correctAnswersRound || 0),
+      correctAnswers: (p2Db.correctAnswers || 0) + (p2.correctAnswersRound || 0),
+      wrongAnswers: (p2Db.wrongAnswers || 0) + (p2.wrongAnswersRound || 0),
       totalGames:    (p2Db.totalGames   || 0) + 1,
       duelGames:     (p2Db.duelGames    || 0) + 1,
       wins:          (p2Db.wins         || 0) + (isWin  ? 1 : 0),
@@ -555,7 +607,9 @@ io.on("connection", async (socket) => {
         socketId: socket.id,
         role: user ? user.role : 'user',
         grade: user ? user.grade : null,
-        totalSolved: user ? user.totalSolved : 0
+        totalSolved: user ? user.totalSolved : 0,
+        correctAnswers: user ? user.correctAnswers : 0,
+        wrongAnswers: user ? user.wrongAnswers : 0
       });
     } catch {
       users.set(socket.id, { id: null, username: "Гость", socketId: socket.id, role: 'user' });
@@ -567,14 +621,8 @@ io.on("connection", async (socket) => {
     if (!username || username.length < 2) return callback({ ok: false, msg: 'Имя не менее 2 симв.' });
     if (!password || password.length < 4) return callback({ ok: false, msg: 'Пароль не менее 4 симв.' });
     if (!grade || grade < 5 || grade > 11) return callback({ ok: false, msg: 'Выберите корректный класс (5-11).' });
-    
-    // ── Local Profanity Filter (Fallback due to AI balance issue) ──
-    const badWords = ['хуй', 'пизд', 'еба', 'бля', 'шлюх', 'сука', 'пидор', 'гандон', 'хер', 'залуп', 'члено', 'мудак', 'говно'];
-    const lowerName = username.toLowerCase();
-    const isProfane = badWords.some(bw => lowerName.includes(bw));
-    if (isProfane) {
-      return callback({ ok: false, msg: 'Никнейм содержит недопустимые слова. Пожалуйста, выберите другой.' });
-    }
+    const nicknameValidation = await validateNickname(username);
+    if (!nicknameValidation.ok) return callback(nicknameValidation);
 
     try {
       const existing = await db.getUser(username);
@@ -593,7 +641,9 @@ io.on("connection", async (socket) => {
         socketId: socket.id, 
         role: newUser.role, 
         grade: newUser.grade,
-        totalSolved: 0
+        totalSolved: 0,
+        correctAnswers: 0,
+        wrongAnswers: 0
       });
       const { password: _, ...userNoPw } = newUser;
       
@@ -613,6 +663,8 @@ io.on("connection", async (socket) => {
   socket.on('login', async (data, callback) => {
     const { username, password } = data;
     if (!username || !password) return callback({ ok: false, msg: 'Заполните все поля' });
+    const nicknameValidation = await validateNickname(username);
+    if (!nicknameValidation.ok) return callback(nicknameValidation);
     try {
       let user = await db.getUser(username);
       if (!user) return callback({ ok: false, msg: 'Пользователь не найден' });
@@ -637,7 +689,9 @@ io.on("connection", async (socket) => {
         socketId: socket.id, 
         role: user.role, 
         grade: user.grade,
-        totalSolved: user.totalSolved || 0
+        totalSolved: user.totalSolved || 0,
+        correctAnswers: user.correctAnswers || 0,
+        wrongAnswers: user.wrongAnswers || 0
       });
       const { password: _, ...userNoPw } = user;
       
@@ -662,14 +716,6 @@ io.on("connection", async (socket) => {
             user.grade = 5;
             await db.updateGrade(user.username, 5);
         }
-        users.set(socket.id, { 
-          id: user.id,
-          username: user.username, 
-          socketId: socket.id, 
-          role: user.role, 
-          grade: user.grade,
-          totalSolved: user.totalSolved || 0
-        });
         const { password: _, ...userNoPw } = user;
         
         // Fetch tournament rating
@@ -776,15 +822,40 @@ io.on("connection", async (socket) => {
       const isCorrect = answer.trim().toLowerCase() === challenge.answer.trim().toLowerCase();
       if (isCorrect) {
         // Award XP or update user stats if needed
-        await db.updateUserStats(u.username, { totalSolved: (u.totalSolved || 0) + 1 });
+        await db.updateUserStats(u.username, {
+          totalSolved: (u.totalSolved || 0) + 1,
+          correctAnswers: (u.correctAnswers || 0) + 1
+        });
         await db.recordChallengeSolve(u.id, grade);
         callback({ ok: true, msg: 'Правильный ответ!' });
       } else {
+        await db.updateUserStats(u.username, {
+          wrongAnswers: (u.wrongAnswers || 0) + 1
+        });
         callback({ ok: false, msg: 'Неверно, попробуйте еще раз' });
       }
     } catch (e) { 
       console.error('[Server] submit-daily-challenge error:', e);
       callback({ ok: false, msg: 'Ошибка сервера' }); 
+    }
+  });
+
+  socket.on('record-practice-result', async (data, callback) => {
+    try {
+      const sessionUser = users.get(socket.id);
+      if (!sessionUser || !sessionUser.username || sessionUser.username === 'Гость') {
+        return callback({ ok: false, msg: 'Не авторизован' });
+      }
+      const isCorrect = !!data?.isCorrect;
+      await recordSolvedStatsForUser(sessionUser.username, {
+        solvedDelta: 1,
+        correctDelta: isCorrect ? 1 : 0,
+        wrongDelta: isCorrect ? 0 : 1
+      });
+      callback({ ok: true });
+    } catch (err) {
+      console.error('[Server] record-practice-result error:', err);
+      callback({ ok: false, msg: 'Ошибка сервера' });
     }
   });
 
@@ -1091,7 +1162,9 @@ io.on("connection", async (socket) => {
           name: data.playerName || "Игрок 1",
           score: 0,
           slot: 1,
-          problemIndex: 0, 
+          problemIndex: 0,
+          correctAnswersRound: 0,
+          wrongAnswersRound: 0,
         },
       ],
       timeLeft: data.duration || 60,
@@ -1176,7 +1249,9 @@ io.on("connection", async (socket) => {
       name: playerName,
       score: 0,
       slot: assignedSlot,
-      problemIndex: 0, 
+      problemIndex: 0,
+      correctAnswersRound: 0,
+      wrongAnswersRound: 0,
     };
 
     room.players.push(player);
@@ -1285,14 +1360,18 @@ io.on("connection", async (socket) => {
             name: opponent.name,
             score: 0,
             slot: 1,
-            problemIndex: 0, // Added problemIndex
+            problemIndex: 0,
+            correctAnswersRound: 0,
+            wrongAnswersRound: 0,
           },
           { 
             socketId: socket.id, 
             name: playerInfo.name, 
             score: 0, 
             slot: 2,
-            problemIndex: 0, // Added problemIndex
+            problemIndex: 0,
+            correctAnswersRound: 0,
+            wrongAnswersRound: 0,
           },
         ],
         timeLeft: 60,
@@ -1373,6 +1452,7 @@ io.on("connection", async (socket) => {
     const isCorrect = data.answer === currentProblemData.problem.answer;
 
     if (isCorrect) {
+      player.correctAnswersRound = (player.correctAnswersRound || 0) + 1;
       player.score++;
 
       // Notify both about the score update
@@ -1385,6 +1465,7 @@ io.on("connection", async (socket) => {
       // Send next problem
       sendPlayerProblem(code, player);
     } else {
+      player.wrongAnswersRound = (player.wrongAnswersRound || 0) + 1;
       // Штраф -2 за неверный ответ
       player.score -= 2;
       
@@ -1614,6 +1695,8 @@ io.on("connection", async (socket) => {
           score: 0,
           slot: 1,
           problemIndex: 0,
+          correctAnswersRound: 0,
+          wrongAnswersRound: 0,
         },
         {
           socketId: 'bot_socket_id',
@@ -1621,6 +1704,8 @@ io.on("connection", async (socket) => {
           score: 0,
           slot: 2,
           problemIndex: 0,
+          correctAnswersRound: 0,
+          wrongAnswersRound: 0,
         }
       ],
       timeLeft: 60,
@@ -1707,7 +1792,9 @@ io.on("connection", async (socket) => {
         name: data.username || "Вы", 
         score: 0, 
         slot: 1,
-        problemIndex: 0 
+        problemIndex: 0,
+        correctAnswersRound: 0,
+        wrongAnswersRound: 0
       }],
       timeLeft: timeLeft,
       isRunning: true,
@@ -1753,7 +1840,9 @@ io.on("connection", async (socket) => {
               const bestSolo = Math.max(user.bestSolo || 0, score);
               try {
                 await db.updateUserStats(username, {
-                  totalSolved: user.totalSolved + score,
+                  totalSolved: (user.totalSolved || 0) + (room.players[0].correctAnswersRound || 0),
+                  correctAnswers: (user.correctAnswers || 0) + (room.players[0].correctAnswersRound || 0),
+                  wrongAnswers: (user.wrongAnswers || 0) + (room.players[0].wrongAnswersRound || 0),
                   bestSolo: bestSolo
                 });
                 await db.recordMatchResult({
@@ -1827,35 +1916,14 @@ io.on("connection", async (socket) => {
       const user = users.get(socket.id);
       if (!user || !user.username) return callback({ ok: false, msg: "Не авторизован" });
       
-      const { text, answer, is_anonymous } = data;
+      const { text, answer, is_anonymous, topic } = data;
+      if (!text || String(text).trim().length < 10) return callback({ ok: false, msg: "Условие задачи слишком короткое" });
+      if (!answer || !String(answer).trim()) return callback({ ok: false, msg: "Укажите правильный ответ" });
       const author = user.username;
+      const allowedTopics = new Set(['arith', 'equations', 'word', 'geometry', 'functions', 'progressions', 'stereometry']);
+      const selectedTopic = allowedTopics.has(topic) ? topic : 'equations';
 
-      // Use AI to determine topic
-      let topic = "Алгебра"; // default fallback
-      try {
-        const response = await fetch("https://api.deepseek.com/chat/completions", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "Authorization": "Bearer sk-e4c702559ba0470fb7ef3bed2873630b"
-          },
-          body: JSON.stringify({
-            model: "deepseek-chat",
-            messages: [
-              { role: "system", content: "Определи тему математической задачи одним словом (Алгебра, Геометрия, Уравнения, Тригонометрия, Векторы, Стереометрия, Логика). Ответь ТОЛЬКО одним словом." },
-              { role: "user", content: text }
-            ]
-          })
-        });
-        const result = await response.json();
-        if (response.ok && result.choices && result.choices.length > 0) {
-          topic = result.choices[0].message.content.trim();
-        }
-      } catch (e) {
-        console.error("AI Topic detection failed:", e);
-      }
-
-      await db.addUserTask(author, is_anonymous, text, answer, topic);
+      await db.addUserTask(author, is_anonymous, text, answer, selectedTopic);
       callback({ ok: true });
     } catch (err) {
       console.error("Submit task error:", err);
@@ -1924,6 +1992,8 @@ function startGame(roomCode) {
   room.players.forEach((p) => {
     p.score = 0;
     p.problemIndex = 0;
+    p.correctAnswersRound = 0;
+    p.wrongAnswersRound = 0;
   });
 
   const p1 = room.players.find(p => p.slot === 1) || room.players[0];

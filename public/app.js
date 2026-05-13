@@ -1304,6 +1304,11 @@
               const x = randomInt(3, 9);
               const a = randomInt(2, 5);
               return { question: `Решите уравнение: (x - ${a})² = ${Math.pow(x - a, 2)}.`, correct: String(x), type: 'math' };
+            },
+            () => {
+              const x1 = randomInt(2, 6);
+              const x2 = x1 + randomInt(2, 5);
+              return { question: `Решите уравнение: x² - ${x1 + x2}x + ${x1 * x2} = 0. Найдите сумму корней.`, correct: String(x1 + x2), type: 'math' };
             }
           ];
           const olympiad = [
@@ -1349,6 +1354,12 @@
               const ratioB = ratioA + 1;
               const unit = randomInt(3, 6);
               return { question: `Отрезок разделили в отношении ${ratioA}:${ratioB}. Если вся длина отрезка равна ${(ratioA + ratioB) * unit} см, найдите меньшую часть.`, correct: String(ratioA * unit), type: 'math' };
+            },
+            () => {
+              const price = randomInt(2, 6) * 10;
+              const count = randomInt(5, 12);
+              const paid = price * count;
+              return { question: `Купили несколько одинаковых ручек по ${price} рублей. За всю покупку заплатили ${paid} рублей. Сколько ручек купили?`, correct: String(count), type: 'math' };
             }
           ];
           const olympiad = [
@@ -1388,6 +1399,12 @@
               const d1 = randomInt(6, 18);
               const d2 = randomInt(4, 14);
               return { question: `Диагонали ромба равны ${d1} и ${d2}. Найдите его площадь.`, correct: String((d1 * d2) / 2), type: 'math' };
+            },
+            () => {
+              const a = randomInt(3, 8);
+              const b = randomInt(4, 9);
+              const c = Math.hypot(a, b);
+              return { question: `В прямоугольном треугольнике катеты равны ${a} и ${b}. Найдите гипотенузу.`, correct: String(c), type: 'math' };
             }
           ];
           const olympiad = [
@@ -1508,15 +1525,54 @@
     ];
   }
 
+  function getTaskTopicCatalog() {
+    return [
+      { value: 'arith', label: 'Арифметика и проценты' },
+      { value: 'equations', label: 'Уравнения и пропорции' },
+      { value: 'word', label: 'Текстовые задачи' },
+      { value: 'geometry', label: 'Планиметрия' },
+      { value: 'functions', label: 'Функции и выражения' },
+      { value: 'progressions', label: 'Последовательности и прогрессии' },
+      { value: 'stereometry', label: 'Стереометрия и объёмы' }
+    ];
+  }
+
+  function normalizeTaskTopic(topic) {
+    const map = {
+      arith: 'arith',
+      equations: 'equations',
+      word: 'word',
+      geometry: 'geometry',
+      functions: 'functions',
+      progressions: 'progressions',
+      stereometry: 'stereometry',
+      'Алгебра': 'equations',
+      'Уравнения': 'equations',
+      'Геометрия': 'geometry',
+      'Логика': 'progressions',
+      'Тригонометрия': 'functions',
+      'Векторы': 'geometry',
+      'Стереометрия': 'stereometry'
+    };
+    return map[topic] || 'equations';
+  }
+
+  function getTaskTopicLabel(topic) {
+    const normalized = normalizeTaskTopic(topic);
+    const item = getTaskTopicCatalog().find(t => t.value === normalized);
+    return item ? item.label : 'Уравнения и пропорции';
+  }
+
   function getMainPracticeBank() {
     const bank = [...getCuratedPracticeTopics()];
 
     if (state.customTasks && state.customTasks.length > 0) {
       state.customTasks.forEach(ct => {
+        const normalizedTopic = normalizeTaskTopic(ct.topic);
         const authorTag = ct.is_anonymous ? '' : ` (Автор: ${ct.author})`;
         bank.push({
-          topic: 'custom',
-          label: `Задачи игроков${authorTag}`,
+          topic: normalizedTopic,
+          label: `${getTaskTopicLabel(normalizedTopic)}${authorTag ? ` · ${authorTag.trim()}` : ''}`,
           gen: () => ({ question: ct.task_text, correct: ct.answer, type: 'math' })
         });
       });
@@ -1961,6 +2017,9 @@
 
     state.practice.solved += 1;
     if (ok) state.practice.correct += 1;
+    if (state.currentUser?.username) {
+      socket.emit('record-practice-result', { isCorrect: ok }, () => {});
+    }
     
     $('#practice-counters').textContent = `Решено: ${state.practice.solved} • Верно: ${state.practice.correct}`;
     const fb = $('#practice-feedback');
@@ -1988,10 +2047,9 @@
             <label style="display:block;margin-bottom:8px;color:var(--text-secondary)">Тема задач</label>
             <select id="practice-filter" class="form-input">
               <option value="all">Все темы вперемешку</option>
-              ${topicOptions.filter(([topic]) => topic !== 'custom').map(([topic, label]) => `
+              ${topicOptions.map(([topic, label]) => `
                 <option value="${topic}">${label}</option>
               `).join('')}
-              ${topicOptions.some(([topic]) => topic === 'custom') ? '<option value="custom">Задачи игроков</option>' : ''}
           </select>
           <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
             <button class="btn btn-primary" id="practice-start-btn">Начать</button>
@@ -2943,6 +3001,11 @@
         const duelGames  = user.duelgames  || user.duelGames  || 0;
         const wins       = user.wins   || 0;
         const losses     = user.losses || 0;
+        const correctAnswers = user.correctanswers || user.correctAnswers || 0;
+        const wrongAnswers   = user.wronganswers || user.wrongAnswers || 0;
+        const totalAttempts  = correctAnswers + wrongAnswers;
+        const accuracy       = totalAttempts > 0 ? Math.round((correctAnswers / totalAttempts) * 100) : 0;
+        const answerRatio    = `${correctAnswers}/${Math.max(wrongAnswers, 0)}`;
         const rating     = Math.round(user.glicko_rating || 1500);
         const tRating    = Math.round(user.tournament_rating || 1500);
         const rank       = getRank(rating);
@@ -2991,6 +3054,7 @@
               <div class="stat-pill"><div class="stat-pill-val">${wins}</div><div class="stat-pill-label">Победы</div></div>
               <div class="stat-pill"><div class="stat-pill-val">${losses}</div><div class="stat-pill-label">Поражения</div></div>
               <div class="stat-pill"><div class="stat-pill-val">${duelGames}</div><div class="stat-pill-label">Дуэлей</div></div>
+              <div class="stat-pill"><div class="stat-pill-val">${accuracy}%</div><div class="stat-pill-label">Точность</div></div>
               <div class="stat-pill"><div class="stat-pill-val">${tRating}</div><div class="stat-pill-label">Турнир</div></div>
             </div>
           </div>
@@ -3011,6 +3075,14 @@
               <div class="profile-chart-card">
                 <div class="profile-chart-title">🥊 Дуэли</div>
                 ${buildDonut(wins, losses, duelGames)}
+              </div>
+            </div>
+            <div class="profile-chart-card">
+              <div class="profile-chart-title">🎯 Ответы</div>
+              <div class="profile-records-grid">
+                <div class="profile-record-card"><div class="profile-record-mode">Правильные</div><div class="profile-record-score">${correctAnswers}</div></div>
+                <div class="profile-record-card"><div class="profile-record-mode">Неправильные</div><div class="profile-record-score">${wrongAnswers}</div></div>
+                <div class="profile-record-card"><div class="profile-record-mode">Соотношение</div><div class="profile-record-score">${answerRatio}</div></div>
               </div>
             </div>
             ${recordModes.length > 0 ? `
@@ -3040,8 +3112,12 @@
           <div class="profile-tab-pane" id="ptab-mytasks">
             <div class="profile-chart-card">
               <div class="profile-chart-title">✏️ Предложить задачу</div>
-              <p style="color:var(--text-secondary);margin-bottom:16px;">Вы можете предложить свою задачу. Нейросеть автоматически определит тему, а администратор одобрит её после модерации.</p>
+              <p style="color:var(--text-secondary);margin-bottom:16px;">Выберите тему, напишите условие и ответ. После одобрения администратором задача начнёт попадаться в режимах решения по этой теме.</p>
               <div class="submit-task-form">
+                <label style="font-weight:600;margin-bottom:6px;display:block;">Тема задачи:</label>
+                <select id="task-submit-topic" class="form-input" style="width:100%;margin-bottom:12px;background:rgba(0,0,0,0.3);color:#fff;border:1px solid rgba(255,255,255,0.1);padding:12px;border-radius:10px;font-size:0.95rem;">
+                  ${getTaskTopicCatalog().map(item => `<option value="${item.value}">${item.label}</option>`).join('')}
+                </select>
                 <label style="font-weight:600;margin-bottom:6px;display:block;">Условие задачи:</label>
                 <textarea id="task-submit-text" class="form-input" rows="4" placeholder="Например: Найдите площадь треугольника со сторонами 3, 4 и 5." style="width:100%;resize:vertical;margin-bottom:12px;background:rgba(0,0,0,0.3);color:#fff;border:1px solid rgba(255,255,255,0.1);padding:12px;border-radius:10px;font-size:0.95rem;"></textarea>
                 <label style="font-weight:600;margin-bottom:6px;display:block;">Правильный ответ:</label>
@@ -3090,6 +3166,7 @@
         const submitBtn = $('#task-submit-btn');
         if (submitBtn) {
           submitBtn.addEventListener('click', () => {
+            const topic = $('#task-submit-topic')?.value || 'equations';
             const text = $('#task-submit-text')?.value?.trim();
             const answer = $('#task-submit-answer')?.value?.trim();
             const is_anonymous = $('#task-submit-anon')?.checked || false;
@@ -3097,11 +3174,12 @@
             if (!text || text.length < 10) { statusEl.innerHTML = '<span style="color:#f87171">⚠️ Условие задачи слишком короткое (мин. 10 символов)</span>'; return; }
             if (!answer) { statusEl.innerHTML = '<span style="color:#f87171">⚠️ Укажите правильный ответ</span>'; return; }
             submitBtn.disabled = true;
-            statusEl.innerHTML = '<span style="color:#60a5fa">⏳ Нейросеть определяет тему...</span>';
-            socket.emit('submit-task', { text, answer, is_anonymous }, (res) => {
+            statusEl.innerHTML = '<span style="color:#60a5fa">⏳ Отправляем задачу на модерацию...</span>';
+            socket.emit('submit-task', { text, answer, is_anonymous, topic }, (res) => {
               submitBtn.disabled = false;
               if (res.ok) {
                 statusEl.innerHTML = '<span style="color:#34d399">✅ Задача отправлена на модерацию!</span>';
+                $('#task-submit-topic').value = 'equations';
                 $('#task-submit-text').value = '';
                 $('#task-submit-answer').value = '';
                 $('#task-submit-anon').checked = false;
@@ -3125,7 +3203,7 @@
                 <div class="pending-task-card" style="background:rgba(0,0,0,0.3);padding:16px;border-radius:12px;border:1px solid rgba(255,255,255,0.1);">
                   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
                     <span style="font-weight:600;">👤 ${t.is_anonymous ? 'Аноним' : t.author}</span>
-                    <span style="color:var(--text-secondary);font-size:0.85rem;">Тема: ${t.topic || '—'}</span>
+                    <span style="color:var(--text-secondary);font-size:0.85rem;">Тема: ${getTaskTopicLabel(t.topic)}</span>
                   </div>
                   <p style="margin-bottom:8px;"><strong>Условие:</strong> ${t.task_text}</p>
                   <p style="margin-bottom:12px;"><strong>Ответ:</strong> <code style="background:rgba(0,0,0,0.4);padding:2px 8px;border-radius:4px;">${t.answer}</code></p>
@@ -3619,7 +3697,11 @@
 
   function checkMarathonAnswer(ans) {
     const correct = state.marathon.currentTask.correct;
-    if (String(ans) === String(correct)) {
+    const isCorrect = String(ans) === String(correct);
+    if (state.currentUser?.username) {
+      socket.emit('record-practice-result', { isCorrect }, () => {});
+    }
+    if (isCorrect) {
       state.marathon.streak++;
       playSound('correct');
       showToast('Верно! 🔥', 'success');
