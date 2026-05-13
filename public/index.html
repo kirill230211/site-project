@@ -466,6 +466,23 @@
       </div>
     </div>
   </section>
+  <!-- AI Chat Widget -->
+  <div class="ai-widget-container">
+    <button id="ai-widget-btn" class="ai-widget-btn" title="Спросить нейросеть">🤖</button>
+    <div id="ai-chat-window" class="ai-chat-window hidden">
+      <div class="ai-chat-header">
+        <span class="ai-title">🤖 SciDuel AI</span>
+        <button id="ai-chat-close" class="ai-chat-close">&times;</button>
+      </div>
+      <div class="ai-chat-messages" id="ai-chat-messages">
+        <div class="ai-msg ai-msg-bot">Привет! Я ИИ-помощник. Задавай вопросы по математике и физике, или попроси меня сгенерировать задачу.</div>
+      </div>
+      <div class="ai-chat-input-area">
+        <input type="text" id="ai-chat-input" placeholder="Написать сообщение..." autocomplete="off">
+        <button id="ai-chat-send" class="btn btn-primary">➤</button>
+      </div>
+    </div>
+  </div>
 
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
   <script src="/socket.io/socket.io.js"></script>

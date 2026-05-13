@@ -858,30 +858,34 @@
     // 1. Алгебра: Метод интервалов
     if (text.includes('интервал') || text.includes('неравенств')) {
       return `
-        <svg viewBox="0 0 400 100" class="geom-svg">
-          <!-- Main coordinate line -->
-          <line x1="20" y1="60" x2="380" y2="60" stroke="white" stroke-width="2"/>
-          <!-- Arrow head for x-axis -->
-          <polygon points="380,55 390,60 380,65" fill="white" />
-          <text x="385" y="45" fill="white" font-size="14" font-weight="bold">x</text>
+        <svg viewBox="0 0 400 120" class="geom-svg">
+          <defs>
+            <linearGradient id="grad-interval" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="var(--accent-blue)" stop-opacity="0.3"/>
+              <stop offset="100%" stop-color="var(--accent-blue)" stop-opacity="0.0"/>
+            </linearGradient>
+            <filter id="shadow"><feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity="0.5"/></filter>
+          </defs>
+          <line x1="20" y1="70" x2="380" y2="70" stroke="white" stroke-width="2"/>
+          <polygon points="380,65 390,70 380,75" fill="white" />
+          <text x="385" y="55" fill="white" font-size="14" font-weight="bold">x</text>
 
           <!-- Wave for intervals -->
-          <path d="M60 60 Q110 10 160 60 Q210 110 260 60 Q310 10 360 60" stroke="var(--accent-blue)" fill="none" stroke-width="2" stroke-dasharray="4"/>
+          <path d="M60 70 Q110 20 160 70 Q210 120 260 70 Q310 20 360 70" stroke="var(--accent-blue)" fill="none" stroke-width="2" stroke-dasharray="4"/>
           
-          <!-- Points -->
-          <circle cx="160" cy="60" r="5" fill="white" stroke="white"/>
-          <circle cx="260" cy="60" r="5" fill="none" stroke="white" stroke-width="2"/>
+          <!-- Colored areas -->
+          <path d="M60 70 Q110 20 160 70 Z" fill="url(#grad-interval)"/>
+          <path d="M260 70 Q310 20 360 70 Z" fill="url(#grad-interval)"/>
+
+          <circle cx="160" cy="70" r="6" fill="#1e1e2e" stroke="white" stroke-width="2" filter="url(#shadow)"/>
+          <circle cx="260" cy="70" r="6" fill="white" stroke="white" filter="url(#shadow)"/>
           
-          <!-- Coordinates below the line -->
-          <text x="155" y="85" fill="white" font-size="14">-2</text>
-          <text x="255" y="85" fill="white" font-size="14">5</text>
+          <text x="155" y="95" fill="white" font-size="14">-2</text>
+          <text x="255" y="95" fill="white" font-size="14">5</text>
           
-          <!-- Signs above the line -->
-          <text x="100" y="30" fill="var(--success)" font-size="20" font-weight="bold">+</text>
-          <text x="205" y="85" fill="var(--danger)" font-size="20" font-weight="bold">-</text>
-          <text x="310" y="30" fill="var(--success)" font-size="20" font-weight="bold">+</text>
-          
-          <text x="140" y="15" fill="rgba(255,255,255,0.7)" font-size="12">Пример: (x+2)(x-5) > 0</text>
+          <text x="105" y="40" fill="var(--success)" font-size="20" font-weight="bold">+</text>
+          <text x="205" y="95" fill="var(--danger)" font-size="20" font-weight="bold">-</text>
+          <text x="305" y="40" fill="var(--success)" font-size="20" font-weight="bold">+</text>
         </svg>
       `;
     }
@@ -890,27 +894,26 @@
     if (text.includes('координат') || text.includes('график') || text.includes('функция')) {
       return `
         <svg viewBox="0 0 200 200" class="geom-svg">
-          <!-- X Axis -->
-          <line x1="10" y1="100" x2="190" y2="100" stroke="white" stroke-width="1"/>
-          <polygon points="190,95 200,100 190,105" fill="white" />
+          <defs>
+            <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
+              <path d="M 20 0 L 0 0 0 20" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="1"/>
+            </pattern>
+          </defs>
+          <rect width="100%" height="100%" fill="url(#grid)" />
           
-          <!-- Y Axis -->
-          <line x1="100" y1="190" x2="100" y2="10" stroke="white" stroke-width="1"/>
-          <polygon points="95,10 100,0 105,10" fill="white" />
+          <line x1="10" y1="100" x2="190" y2="100" stroke="white" stroke-width="2"/>
+          <polygon points="190,96 200,100 190,104" fill="white" />
           
-          <!-- Labels -->
+          <line x1="100" y1="190" x2="100" y2="10" stroke="white" stroke-width="2"/>
+          <polygon points="96,10 100,0 104,10" fill="white" />
+          
           <text x="185" y="115" fill="white" font-size="12">x</text>
           <text x="85" y="15" fill="white" font-size="12">y</text>
           
-          <!-- Ticks -->
-          <line x1="150" y1="98" x2="150" y2="102" stroke="white" stroke-width="1"/>
-          <line x1="98" y1="50" x2="102" y2="50" stroke="white" stroke-width="1"/>
-
-          <!-- Origin -->
-          <circle cx="100" cy="100" r="2" fill="white"/>
+          <circle cx="100" cy="100" r="3" fill="var(--accent-blue)"/>
           
-          ${text.includes('парабол') ? '<path d="M60 40 Q100 180 140 40" stroke="var(--accent-blue)" fill="none" stroke-width="2"/>' : ''}
-          ${text.includes('линейн') || text.includes('прямая') ? '<line x1="40" y1="160" x2="160" y2="40" stroke="var(--accent-blue)" stroke-width="2"/>' : ''}
+          ${text.includes('парабол') ? '<path d="M40 40 Q100 200 160 40" stroke="var(--accent-blue)" fill="none" stroke-width="3" stroke-linecap="round"/>' : ''}
+          ${text.includes('линейн') || text.includes('прямая') ? '<line x1="20" y1="180" x2="180" y2="20" stroke="var(--success)" stroke-width="3" stroke-linecap="round"/>' : ''}
         </svg>
       `;
     }
@@ -919,10 +922,12 @@
     if (text.includes('угол')) {
       return `
         <svg viewBox="0 0 200 150" class="geom-svg">
-          <line x1="40" y1="120" x2="180" y2="120" stroke="white" stroke-width="2"/>
-          <line x1="40" y1="120" x2="150" y2="40" stroke="white" stroke-width="2"/>
-          <path d="M80 120 A40 40 0 0 0 70 95" fill="none" stroke="var(--accent-blue)" stroke-width="2"/>
-          <text x="85" y="110" fill="white">α</text>
+          <path d="M40 120 L150 40 L40 120 L180 120 Z" fill="rgba(60,130,246,0.1)"/>
+          <line x1="40" y1="120" x2="180" y2="120" stroke="white" stroke-width="3" stroke-linecap="round"/>
+          <line x1="40" y1="120" x2="150" y2="40" stroke="white" stroke-width="3" stroke-linecap="round"/>
+          <path d="M80 120 A40 40 0 0 0 72 96" fill="none" stroke="var(--accent-blue)" stroke-width="3"/>
+          <text x="90" y="110" fill="white" font-size="18" font-weight="bold">α</text>
+          <circle cx="40" cy="120" r="4" fill="white"/>
         </svg>
       `;
     }
@@ -932,20 +937,24 @@
       if (text.includes('прямоуг') || text.includes('пифагор')) {
         return `
           <svg viewBox="0 0 200 150" class="geom-svg">
-            <polygon points="50,120 50,40 160,120" fill="none" stroke="white" stroke-width="2"/>
-            <rect x="50" y="105" width="15" height="15" fill="none" stroke="var(--accent-blue)" stroke-width="1"/>
-            <text x="35" y="85" fill="white">a</text>
-            <text x="100" y="135" fill="white">b</text>
-            <text x="110" y="75" fill="white">c</text>
+            <polygon points="50,120 50,40 160,120" fill="rgba(60,130,246,0.15)" stroke="white" stroke-width="3" stroke-linejoin="round"/>
+            <rect x="50" y="105" width="15" height="15" fill="none" stroke="var(--accent-blue)" stroke-width="2"/>
+            <text x="35" y="85" fill="white" font-weight="bold">a</text>
+            <text x="100" y="140" fill="white" font-weight="bold">b</text>
+            <text x="110" y="75" fill="var(--accent-blue)" font-weight="bold">c</text>
+            <circle cx="50" cy="120" r="3" fill="white"/>
+            <circle cx="50" cy="40" r="3" fill="white"/>
+            <circle cx="160" cy="120" r="3" fill="white"/>
           </svg>
         `;
       }
       return `
         <svg viewBox="0 0 200 150" class="geom-svg">
-          <polygon points="100,30 40,120 160,120" fill="none" stroke="white" stroke-width="2"/>
-          <line x1="100" y1="30" x2="100" y2="120" stroke="var(--accent-blue)" stroke-dasharray="4"/>
-          <text x="105" y="80" fill="var(--accent-blue)">h</text>
-          <text x="95" y="135" fill="white">a</text>
+          <polygon points="100,30 40,120 160,120" fill="rgba(60,130,246,0.1)" stroke="white" stroke-width="3" stroke-linejoin="round"/>
+          <line x1="100" y1="30" x2="100" y2="120" stroke="var(--accent-blue)" stroke-width="2" stroke-dasharray="5,5"/>
+          <rect x="100" y="110" width="10" height="10" fill="none" stroke="var(--accent-blue)" stroke-width="1"/>
+          <text x="108" y="80" fill="var(--accent-blue)" font-weight="bold">h</text>
+          <text x="95" y="140" fill="white" font-weight="bold">a</text>
         </svg>
       `;
     }
@@ -954,28 +963,31 @@
     if (text.includes('параллелограмм') || text.includes('ромб')) {
       return `
         <svg viewBox="0 0 200 150" class="geom-svg">
-          <polygon points="60,40 180,40 140,120 20,120" fill="none" stroke="white" stroke-width="2"/>
-          <line x1="60" y1="40" x2="60" y2="120" stroke="var(--accent-blue)" stroke-dasharray="4"/>
-          <text x="65" y="85" fill="var(--accent-blue)">h</text>
-          <text x="80" y="135" fill="white">a</text>
+          <polygon points="60,40 180,40 140,120 20,120" fill="rgba(60,130,246,0.1)" stroke="white" stroke-width="3" stroke-linejoin="round"/>
+          <line x1="60" y1="40" x2="60" y2="120" stroke="var(--accent-blue)" stroke-width="2" stroke-dasharray="5,5"/>
+          <rect x="60" y="110" width="10" height="10" fill="none" stroke="var(--accent-blue)"/>
+          <text x="68" y="85" fill="var(--accent-blue)" font-weight="bold">h</text>
+          <text x="80" y="140" fill="white" font-weight="bold">a</text>
         </svg>
       `;
     }
     if (text.includes('трапеция')) {
       return `
         <svg viewBox="0 0 200 150" class="geom-svg">
-          <polygon points="70,40 150,40 180,120 40,120" fill="none" stroke="white" stroke-width="2"/>
-          <text x="105" y="30" fill="white">a</text>
-          <text x="105" y="135" fill="white">b</text>
+          <polygon points="70,40 150,40 180,120 40,120" fill="rgba(60,130,246,0.1)" stroke="white" stroke-width="3" stroke-linejoin="round"/>
+          <line x1="70" y1="40" x2="70" y2="120" stroke="var(--accent-blue)" stroke-dasharray="5,5" stroke-width="2"/>
+          <text x="105" y="30" fill="white" font-weight="bold">a</text>
+          <text x="105" y="140" fill="white" font-weight="bold">b</text>
+          <text x="55" y="85" fill="var(--accent-blue)" font-weight="bold">h</text>
         </svg>
       `;
     }
     if (text.includes('прямоуг') || text.includes('квадрат')) {
       return `
         <svg viewBox="0 0 200 150" class="geom-svg">
-          <rect x="40" y="40" width="120" height="80" fill="none" stroke="white" stroke-width="2"/>
-          <text x="100" y="30" fill="white">a</text>
-          <text x="170" y="85" fill="white">b</text>
+          <rect x="40" y="30" width="120" height="90" fill="rgba(60,130,246,0.1)" stroke="white" stroke-width="3" rx="4"/>
+          <text x="95" y="20" fill="white" font-weight="bold">a</text>
+          <text x="170" y="80" fill="white" font-weight="bold">b</text>
         </svg>
       `;
     }
@@ -984,10 +996,10 @@
     if (text.includes('окруж') || text.includes('круг') || text.includes('шар') || text.includes('сфера')) {
       return `
         <svg viewBox="0 0 200 200" class="geom-svg">
-          <circle cx="100" cy="100" r="60" fill="none" stroke="white" stroke-width="2"/>
-          <line x1="100" y1="100" x2="160" y2="100" stroke="var(--accent-blue)" stroke-width="2"/>
-          <circle cx="100" cy="100" r="3" fill="white"/>
-          <text x="125" y="95" fill="white">r</text>
+          <circle cx="100" cy="100" r="60" fill="rgba(60,130,246,0.1)" stroke="white" stroke-width="3"/>
+          <line x1="100" y1="100" x2="150" y2="65" stroke="var(--accent-blue)" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="100" cy="100" r="4" fill="white"/>
+          <text x="125" y="75" fill="white" font-weight="bold">R</text>
         </svg>
       `;
     }
@@ -996,38 +1008,38 @@
     if (text.includes('призма') || text.includes('куб') || text.includes('параллелепипед')) {
       return `
         <svg viewBox="0 0 200 200" class="geom-svg">
-          <path d="M40 160 L140 160 L140 60 L40 60 Z" fill="none" stroke="white" stroke-width="2"/>
-          <path d="M140 160 L180 130 L180 30 L140 60 M180 30 L80 30 L40 60" fill="none" stroke="white" stroke-width="2" stroke-opacity="0.6"/>
-          <text x="90" y="180" fill="white">V = a * b * c</text>
+          <polygon points="40,150 140,150 180,120 80,120" fill="rgba(60,130,246,0.2)" stroke="white" stroke-width="2"/>
+          <polygon points="40,50 140,50 180,20 80,20" fill="rgba(60,130,246,0.1)" stroke="white" stroke-width="2"/>
+          <polygon points="140,150 180,120 180,20 140,50" fill="rgba(60,130,246,0.15)" stroke="white" stroke-width="2"/>
+          <polygon points="40,150 140,150 140,50 40,50" fill="none" stroke="white" stroke-width="2"/>
+          <line x1="80" y1="120" x2="80" y2="20" stroke="white" stroke-width="2" stroke-dasharray="4"/>
+          <line x1="40" y1="150" x2="80" y2="120" stroke="white" stroke-width="2" stroke-dasharray="4"/>
+          <text x="90" y="180" fill="var(--accent-blue)" font-weight="bold">V = a × b × c</text>
         </svg>
       `;
     }
     if (text.includes('пирамида')) {
       return `
         <svg viewBox="0 0 200 200" class="geom-svg">
-          <path d="M40 140 L120 140 L160 110 L80 110 Z" fill="none" stroke="white" stroke-opacity="0.5"/>
-          <path d="M40 140 L100 30 L120 140 M100 30 L160 110" fill="none" stroke="white" stroke-width="2"/>
-          <line x1="100" y1="30" x2="100" y2="125" stroke="var(--accent-blue)" stroke-dasharray="4"/>
-          <text x="50" y="160" fill="white">V = (1/3) S_осн * h</text>
+          <polygon points="40,140 120,140 160,110 80,110" fill="rgba(60,130,246,0.15)" stroke="white" stroke-width="2"/>
+          <polygon points="40,140 100,30 120,140" fill="rgba(60,130,246,0.1)" stroke="white" stroke-width="2"/>
+          <polygon points="120,140 100,30 160,110" fill="rgba(60,130,246,0.05)" stroke="white" stroke-width="2"/>
+          <line x1="100" y1="30" x2="80" y2="110" stroke="white" stroke-dasharray="4" stroke-width="2"/>
+          <line x1="100" y1="30" x2="100" y2="125" stroke="var(--success)" stroke-dasharray="4" stroke-width="2"/>
+          <text x="105" y="90" fill="var(--success)" font-weight="bold">h</text>
+          <text x="50" y="170" fill="var(--accent-blue)" font-weight="bold">V = ⅓ S_осн × h</text>
         </svg>
       `;
     }
-    if (text.includes('конус')) {
+    if (text.includes('конус') || text.includes('цилиндр')) {
       return `
         <svg viewBox="0 0 200 200" class="geom-svg">
-          <ellipse cx="100" cy="150" rx="60" ry="20" fill="none" stroke="white" stroke-opacity="0.5"/>
-          <path d="M40 150 L100 30 L160 150" fill="none" stroke="white" stroke-width="2"/>
-          <line x1="100" y1="30" x2="100" y2="150" stroke="var(--accent-blue)" stroke-dasharray="4"/>
-        </svg>
-      `;
-    }
-    if (text.includes('цилиндр')) {
-      return `
-        <svg viewBox="0 0 200 200" class="geom-svg">
-          <ellipse cx="100" cy="40" rx="60" ry="20" fill="none" stroke="white" stroke-width="2"/>
-          <ellipse cx="100" cy="160" rx="60" ry="20" fill="none" stroke="white" stroke-opacity="0.5"/>
-          <line x1="40" y1="40" x2="40" y2="160" stroke="white" stroke-width="2"/>
-          <line x1="160" y1="40" x2="160" y2="160" stroke="white" stroke-width="2"/>
+          <ellipse cx="100" cy="150" rx="60" ry="20" fill="rgba(60,130,246,0.15)" stroke="white" stroke-width="2"/>
+          <ellipse cx="100" cy="50" rx="60" ry="20" fill="none" stroke="white" stroke-width="2"/>
+          <line x1="40" y1="50" x2="40" y2="150" stroke="white" stroke-width="2"/>
+          <line x1="160" y1="50" x2="160" y2="150" stroke="white" stroke-width="2"/>
+          <line x1="100" y1="50" x2="100" y2="150" stroke="var(--accent-blue)" stroke-dasharray="5" stroke-width="2"/>
+          <text x="105" y="100" fill="var(--accent-blue)" font-weight="bold">h</text>
         </svg>
       `;
     }
@@ -1036,8 +1048,14 @@
     if (text.includes('вектор')) {
       return `
         <svg viewBox="0 0 200 150" class="geom-svg">
-          <line x1="40" y1="120" x2="150" y2="50" stroke="var(--accent-blue)" stroke-width="3" marker-end="url(#arrowhead)"/>
-          <text x="100" y="80" fill="white">ā</text>
+          <defs>
+            <pattern id="grid2" width="20" height="20" patternUnits="userSpaceOnUse">
+              <path d="M 20 0 L 0 0 0 20" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="1"/>
+            </pattern>
+          </defs>
+          <rect width="100%" height="100%" fill="url(#grid2)" />
+          <line x1="40" y1="120" x2="150" y2="50" stroke="var(--accent-blue)" stroke-width="4" stroke-linecap="round" marker-end="url(#arrowhead)"/>
+          <text x="100" y="70" fill="white" font-weight="bold" font-size="18">ā</text>
         </svg>
       `;
     }
@@ -1045,8 +1063,8 @@
     // По умолчанию: простая сетка
     return `
       <svg viewBox="0 0 200 150" class="geom-svg">
-        <rect x="20" y="20" width="160" height="110" fill="none" stroke="white" stroke-opacity="0.2" stroke-dasharray="2"/>
-        <text x="60" y="80" fill="rgba(255,255,255,0.3)" font-size="10">Математическая модель</text>
+        <rect x="20" y="20" width="160" height="110" fill="rgba(60,130,246,0.05)" stroke="white" stroke-opacity="0.3" stroke-dasharray="4" rx="8"/>
+        <text x="35" y="80" fill="rgba(255,255,255,0.5)" font-size="12">Математическая модель</text>
       </svg>
     `;
   }
@@ -1350,17 +1368,11 @@
     const bank = getPracticeBank();
     let pool = bank;
     
-    // Кумулятивная логика: если выбрана тема, включаем её и случайно 20% шанса на любую ПРОШЛУЮ тему
+    // Строгая логика: берем задачи только из выбранной темы
     if (filter !== 'all') {
       const topicIndex = bank.findIndex(t => t.topic === filter);
       if (topicIndex >= 0) {
-        // 70% chance to pick the current topic, 30% chance to pick from an older topic
-        if (Math.random() < 0.3 && topicIndex > 0) {
-          const oldIndex = randomInt(0, topicIndex - 1);
-          pool = [bank[oldIndex]];
-        } else {
-          pool = [bank[topicIndex]];
-        }
+        pool = [bank[topicIndex]];
       } else if (filter.startsWith('grade-')) {
         const g = filter.split('-')[1];
         pool = bank.filter(t => parseInt(t.grade) <= parseInt(g)); // Cumulative grade
@@ -1526,31 +1538,40 @@
     if (task.draw === 'angles') {
       return `
         <svg viewBox="0 0 300 150" class="geom-svg-practice" style="display:block;margin:10px auto;max-width:100%">
-          <line x1="50" y1="120" x2="250" y2="120" stroke="white" stroke-width="2"/>
-          <line x1="50" y1="120" x2="180" y2="40" stroke="white" stroke-width="2"/>
-          <path d="M90 120 A40 40 0 0 0 80 100" fill="none" stroke="var(--accent-blue)" stroke-width="2"/>
-          <text x="95" y="110" fill="white">${task.val || '?'}</text>
+          <path d="M50 120 L250 120 L180 40 Z" fill="rgba(60,130,246,0.1)"/>
+          <line x1="50" y1="120" x2="250" y2="120" stroke="white" stroke-width="3" stroke-linecap="round"/>
+          <line x1="50" y1="120" x2="180" y2="40" stroke="white" stroke-width="3" stroke-linecap="round"/>
+          <path d="M90 120 A40 40 0 0 0 80 100" fill="none" stroke="var(--accent-blue)" stroke-width="3"/>
+          <text x="95" y="110" fill="white" font-weight="bold">${task.val || '?'}</text>
           <text x="130" y="140" fill="rgba(255,255,255,0.7)">Найти смежный угол</text>
+          <circle cx="50" cy="120" r="4" fill="white"/>
         </svg>
       `;
     }
     if (task.draw === 'tri') {
       return `
         <svg viewBox="0 0 300 200" class="geom-svg-practice" style="display:block;margin:10px auto;max-width:100%">
-          <polygon points="60,150 60,50 240,150" fill="none" stroke="white" stroke-width="2"/>
-          <rect x="60" y="135" width="15" height="15" fill="none" stroke="var(--accent-blue)"/>
-          <text x="35" y="105" fill="white">${task.sides[0]}</text>
-          <text x="140" y="170" fill="white">${task.sides[1]}</text>
-          <text x="160" y="95" fill="white">${task.sides[2]}</text>
+          <polygon points="60,150 60,50 240,150" fill="rgba(60,130,246,0.15)" stroke="white" stroke-width="3" stroke-linejoin="round"/>
+          <rect x="60" y="135" width="15" height="15" fill="none" stroke="var(--accent-blue)" stroke-width="2"/>
+          <text x="35" y="105" fill="white" font-weight="bold">${task.sides[0]}</text>
+          <text x="140" y="170" fill="white" font-weight="bold">${task.sides[1]}</text>
+          <text x="160" y="95" fill="var(--accent-blue)" font-weight="bold">${task.sides[2]}</text>
+          <circle cx="60" cy="150" r="3" fill="white"/>
+          <circle cx="60" cy="50" r="3" fill="white"/>
+          <circle cx="240" cy="150" r="3" fill="white"/>
         </svg>
       `;
     }
     if (task.draw === 'cube') {
       return `
         <svg viewBox="0 0 300 200" class="geom-svg-practice" style="display:block;margin:10px auto;max-width:100%">
-          <path d="M80 150 L180 150 L180 50 L80 50 Z" fill="none" stroke="white" stroke-width="2"/>
-          <path d="M180 150 L220 120 L220 20 L180 50 M220 20 L120 20 L80 50" fill="none" stroke="white" stroke-width="2" stroke-opacity="0.6"/>
-          <text x="130" y="170" fill="white">a = ${task.side}</text>
+          <polygon points="80,150 180,150 220,120 120,120" fill="rgba(60,130,246,0.2)" stroke="white" stroke-width="2"/>
+          <polygon points="80,50 180,50 220,20 120,20" fill="rgba(60,130,246,0.1)" stroke="white" stroke-width="2"/>
+          <polygon points="180,150 220,120 220,20 180,50" fill="rgba(60,130,246,0.15)" stroke="white" stroke-width="2"/>
+          <polygon points="80,150 180,150 180,50 80,50" fill="none" stroke="white" stroke-width="2"/>
+          <line x1="120" y1="120" x2="120" y2="20" stroke="white" stroke-width="2" stroke-dasharray="4"/>
+          <line x1="80" y1="150" x2="120" y2="120" stroke="white" stroke-width="2" stroke-dasharray="4"/>
+          <text x="130" y="170" fill="white" font-weight="bold">a = ${task.side || '?'}</text>
           <text x="140" y="110" fill="rgba(255,255,255,0.5)">Найти объем V</text>
         </svg>
       `;
@@ -1558,9 +1579,9 @@
     if (task.draw === 'rect') {
       return `
         <svg viewBox="0 0 300 150" class="geom-svg-practice" style="display:block;margin:10px auto;max-width:100%">
-          <rect x="50" y="30" width="200" height="100" fill="none" stroke="white" stroke-width="2"/>
-          <text x="150" y="20" fill="white">${task.dims[0]}</text>
-          <text x="260" y="85" fill="white">${task.dims[1]}</text>
+          <rect x="50" y="30" width="200" height="100" fill="rgba(60,130,246,0.1)" stroke="white" stroke-width="3" rx="4"/>
+          <text x="140" y="20" fill="white" font-weight="bold">${task.dims[0]}</text>
+          <text x="265" y="85" fill="white" font-weight="bold">${task.dims[1]}</text>
           <text x="130" y="85" fill="rgba(255,255,255,0.5)">Найти S</text>
         </svg>
       `;
@@ -2432,6 +2453,18 @@
             <input type="password" class="form-input" id="reg-password-confirm" placeholder="Повторите пароль">
             <div class="form-error" id="reg-confirm-error"></div>
           </div>
+          <div class="form-group">
+            <label>Класс (от 5 до 11)</label>
+            <select class="form-input" id="reg-grade">
+              <option value="5">5 класс</option>
+              <option value="6">6 класс</option>
+              <option value="7">7 класс</option>
+              <option value="8">8 класс</option>
+              <option value="9">9 класс</option>
+              <option value="10">10 класс</option>
+              <option value="11">11 класс</option>
+            </select>
+          </div>
           <button type="submit" class="btn btn-primary" style="width:100%;margin-top:8px">Зарегистрироваться</button>
         </form>
         <div class="form-footer">Уже есть аккаунт? <a id="switch-to-login">Войти</a></div>
@@ -2442,13 +2475,14 @@
         const username = $('#reg-username').value.trim();
         const password = $('#reg-password').value;
         const confirm = $('#reg-password-confirm').value;
+        const grade = parseInt($('#reg-grade').value);
         $$('.form-error', modal).forEach(el => { el.textContent = ''; el.classList.remove('visible'); });
         if (password !== confirm) {
           $('#reg-confirm-error').textContent = 'Пароли не совпадают';
           $('#reg-confirm-error').classList.add('visible');
           return;
         }
-        socket.emit('register', {username, password}, (result) => {
+        socket.emit('register', {username, password, grade}, (result) => {
           if (!result.ok) {
             $('#reg-username-error').textContent = result.msg;
             $('#reg-username-error').classList.add('visible');
@@ -4506,5 +4540,50 @@
     }
   }
 
-  document.addEventListener('DOMContentLoaded', () => { init(); checkTournamentURLParam(); });
+  // ── AI Widget Logic ───────────────────────────────────────────────
+  function initAIWidget() {
+    const btn = $('#ai-widget-btn');
+    const win = $('#ai-chat-window');
+    const closeBtn = $('#ai-chat-close');
+    const sendBtn = $('#ai-chat-send');
+    const input = $('#ai-chat-input');
+    const messages = $('#ai-chat-messages');
+
+    if (!btn || !win) return;
+
+    btn.addEventListener('click', () => win.classList.remove('hidden'));
+    closeBtn.addEventListener('click', () => win.classList.add('hidden'));
+
+    const addMessage = (text, type) => {
+      const div = document.createElement('div');
+      div.className = `ai-msg ai-msg-${type}`;
+      div.textContent = text;
+      messages.appendChild(div);
+      messages.scrollTop = messages.scrollHeight;
+    };
+
+    const handleSend = () => {
+      const val = input.value.trim();
+      if (!val) return;
+      
+      addMessage(val, 'user');
+      input.value = '';
+      
+      // Simulate typing delay
+      setTimeout(() => {
+        addMessage('Пока API не подключено, я не могу ответить на ваш запрос. Но скоро я поумнею! 🤖', 'bot');
+      }, 1000);
+    };
+
+    sendBtn.addEventListener('click', handleSend);
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') handleSend();
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', () => { 
+    init(); 
+    checkTournamentURLParam(); 
+    initAIWidget();
+  });
 })();
