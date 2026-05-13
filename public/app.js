@@ -1226,6 +1226,305 @@
     return shuffle([...opts]);
   }
 
+  function getCuratedPracticeTopics() {
+    return [
+      {
+        topic: 'arith',
+        label: 'Арифметика и проценты',
+        gen: (level = 'medium') => {
+          const medium = [
+            () => {
+              const price = randomInt(12, 35) * 10;
+              const qty = randomInt(3, 8);
+              return { question: `Одна тетрадь стоит ${price} рублей. Сколько стоят ${qty} таких тетрадей?`, correct: String(price * qty), type: 'math' };
+            },
+            () => {
+              const value = randomInt(12, 48) * 5;
+              const percent = [10, 20, 25, 40, 50][randomInt(0, 4)];
+              return { question: `Сколько составляет ${percent}% от числа ${value}?`, correct: String((value * percent) / 100), type: 'math' };
+            },
+            () => {
+              const whole = randomInt(8, 24);
+              const num = randomInt(2, 5);
+              const den = num + randomInt(1, 3);
+              return { question: `Найдите ${num}/${den} от числа ${whole * den}.`, correct: String(whole * num), type: 'math' };
+            }
+          ];
+          const hard = [
+            () => {
+              const oldPrice = randomInt(18, 60) * 10;
+              const percent = [10, 15, 20, 25][randomInt(0, 3)];
+              return { question: `Товар подорожал на ${percent}%. Его старая цена была ${oldPrice} рублей. Найдите новую цену.`, correct: String(oldPrice + (oldPrice * percent) / 100), type: 'math' };
+            },
+            () => {
+              const a = randomInt(11, 25);
+              const b = randomInt(6, 14);
+              return { question: `Вычислите: ${a}² - ${b}².`, correct: String((a * a) - (b * b)), type: 'math' };
+            }
+          ];
+          const olympiad = [
+            () => {
+              const start = randomInt(5, 15) * 12;
+              return { question: `Число увеличили на 20%, а потом уменьшили на 20%. Получилось ${Math.round(start * 0.96)}. Найдите исходное число.`, correct: String(start), type: 'math' };
+            }
+          ];
+          const pool = level === 'olympiad' ? olympiad : level === 'hard' ? hard : medium;
+          return pool[randomInt(0, pool.length - 1)]();
+        }
+      },
+      {
+        topic: 'equations',
+        label: 'Уравнения и пропорции',
+        gen: (level = 'medium') => {
+          const medium = [
+            () => {
+              const x = randomInt(3, 15);
+              const b = randomInt(4, 20);
+              return { question: `Решите уравнение: x + ${b} = ${x + b}.`, correct: String(x), type: 'math' };
+            },
+            () => {
+              const x = randomInt(2, 12);
+              const a = randomInt(2, 7);
+              return { question: `Решите уравнение: ${a}x = ${a * x}.`, correct: String(x), type: 'math' };
+            },
+            () => {
+              const x = randomInt(3, 10);
+              const k = randomInt(2, 5);
+              return { question: `Найдите x из пропорции: x/${x * k} = 1/${k}.`, correct: String(x), type: 'math' };
+            }
+          ];
+          const hard = [
+            () => {
+              const x = randomInt(2, 9);
+              const a = randomInt(2, 5);
+              const b = randomInt(3, 7);
+              return { question: `Решите уравнение: ${a}(x + ${b}) = ${a * (x + b)}.`, correct: String(x), type: 'math' };
+            },
+            () => {
+              const x = randomInt(3, 9);
+              const a = randomInt(2, 5);
+              return { question: `Решите уравнение: (x - ${a})² = ${Math.pow(x - a, 2)}.`, correct: String(x), type: 'math' };
+            }
+          ];
+          const olympiad = [
+            () => {
+              const x = randomInt(2, 6);
+              return { question: `Найдите натуральное x, если x + 1/x = ${x + 1 / x}.`, correct: String(x), type: 'math' };
+            }
+          ];
+          const pool = level === 'olympiad' ? olympiad : level === 'hard' ? hard : medium;
+          return pool[randomInt(0, pool.length - 1)]();
+        }
+      },
+      {
+        topic: 'word',
+        label: 'Текстовые задачи',
+        gen: (level = 'medium') => {
+          const medium = [
+            () => {
+              const speed = randomInt(50, 80);
+              const time = randomInt(2, 5);
+              return { question: `Автомобиль ехал ${time} часа со скоростью ${speed} км/ч. Какое расстояние он проехал?`, correct: String(speed * time), type: 'math' };
+            },
+            () => {
+              const total = randomInt(24, 60);
+              const part = randomInt(6, 15);
+              return { question: `В коробке ${total} карандашей, из них ${part} красных. Сколько карандашей не красные?`, correct: String(total - part), type: 'math' };
+            },
+            () => {
+              const one = randomInt(3, 8);
+              const workers = randomInt(2, 5);
+              return { question: `Один рабочий делает ${one} деталей в час. Сколько деталей сделают ${workers} таких рабочих за 3 часа?`, correct: String(one * workers * 3), type: 'math' };
+            }
+          ];
+          const hard = [
+            () => {
+              const speed1 = randomInt(60, 90);
+              const speed2 = randomInt(50, 80);
+              const time = randomInt(2, 4);
+              return { question: `Два автомобиля одновременно выехали навстречу друг другу. Их скорости ${speed1} км/ч и ${speed2} км/ч. Какое расстояние между ними сократится за ${time} часа?`, correct: String((speed1 + speed2) * time), type: 'math' };
+            },
+            () => {
+              const ratioA = randomInt(2, 5);
+              const ratioB = ratioA + 1;
+              const unit = randomInt(3, 6);
+              return { question: `Отрезок разделили в отношении ${ratioA}:${ratioB}. Если вся длина отрезка равна ${(ratioA + ratioB) * unit} см, найдите меньшую часть.`, correct: String(ratioA * unit), type: 'math' };
+            }
+          ];
+          const olympiad = [
+            () => ({ question: 'В классе треть учеников ушла на олимпиаду, а 24 человека остались. Сколько учеников было в классе?', correct: '36', type: 'math' })
+          ];
+          const pool = level === 'olympiad' ? olympiad : level === 'hard' ? hard : medium;
+          return pool[randomInt(0, pool.length - 1)]();
+        }
+      },
+      {
+        topic: 'geometry',
+        label: 'Планиметрия',
+        gen: (level = 'medium') => {
+          const medium = [
+            () => {
+              const a = randomInt(4, 12);
+              const b = randomInt(3, 10);
+              return { question: `Найдите площадь прямоугольника со сторонами ${a} и ${b}.`, correct: String(a * b), type: 'geometry', draw: 'rect', dims: [a, b] };
+            },
+            () => {
+              const side = randomInt(5, 12);
+              return { question: `Найдите периметр квадрата со стороной ${side}.`, correct: String(4 * side), type: 'math' };
+            },
+            () => {
+              const angle1 = randomInt(3, 8) * 10;
+              const angle2 = randomInt(2, 5) * 10;
+              return { question: `Два угла треугольника равны ${angle1}° и ${angle2}°. Найдите третий угол.`, correct: String(180 - angle1 - angle2), type: 'math' };
+            }
+          ];
+          const hard = [
+            () => {
+              const base = randomInt(6, 16);
+              const height = randomInt(4, 12);
+              return { question: `Найдите площадь треугольника с основанием ${base} и высотой ${height}.`, correct: String((base * height) / 2), type: 'math' };
+            },
+            () => {
+              const d1 = randomInt(6, 18);
+              const d2 = randomInt(4, 14);
+              return { question: `Диагонали ромба равны ${d1} и ${d2}. Найдите его площадь.`, correct: String((d1 * d2) / 2), type: 'math' };
+            }
+          ];
+          const olympiad = [
+            () => {
+              const topAngle = randomInt(4, 9) * 10;
+              return { question: `В равнобедренном треугольнике угол при вершине равен ${topAngle}°. Найдите угол при основании.`, correct: String((180 - topAngle) / 2), type: 'math' };
+            }
+          ];
+          const pool = level === 'olympiad' ? olympiad : level === 'hard' ? hard : medium;
+          return pool[randomInt(0, pool.length - 1)]();
+        }
+      },
+      {
+        topic: 'functions',
+        label: 'Функции и выражения',
+        gen: (level = 'medium') => {
+          const medium = [
+            () => {
+              const k = randomInt(2, 6);
+              const b = randomInt(1, 8);
+              const x = randomInt(1, 5);
+              return { question: `Найдите значение функции y = ${k}x + ${b} при x = ${x}.`, correct: String(k * x + b), type: 'math' };
+            },
+            () => {
+              const x = randomInt(2, 7);
+              return { question: `Вычислите значение выражения x² - 3x при x = ${x}.`, correct: String((x * x) - (3 * x)), type: 'math' };
+            }
+          ];
+          const hard = [
+            () => {
+              const x = randomInt(2, 6);
+              return { question: `Вычислите значение выражения (x - 1)(x + 1) при x = ${x}.`, correct: String((x - 1) * (x + 1)), type: 'math' };
+            },
+            () => {
+              const a = randomInt(2, 5);
+              const x = randomInt(2, 4);
+              return { question: `Найдите значение функции y = ${a}x² - x при x = ${x}.`, correct: String((a * x * x) - x), type: 'math' };
+            }
+          ];
+          const olympiad = [
+            () => {
+              const x = randomInt(3, 7);
+              return { question: `При x = ${x} найдите значение дроби (x² - 1)/(x - 1).`, correct: String(x + 1), type: 'math' };
+            }
+          ];
+          const pool = level === 'olympiad' ? olympiad : level === 'hard' ? hard : medium;
+          return pool[randomInt(0, pool.length - 1)]();
+        }
+      },
+      {
+        topic: 'progressions',
+        label: 'Последовательности и прогрессии',
+        gen: (level = 'medium') => {
+          const medium = [
+            () => {
+              const start = randomInt(2, 8);
+              const step = randomInt(2, 6);
+              return { question: `Найдите пятый член арифметической прогрессии: ${start}, ${start + step}, ${start + (2 * step)}, ...`, correct: String(start + (4 * step)), type: 'math' };
+            },
+            () => {
+              const start = randomInt(2, 4);
+              const ratio = randomInt(2, 3);
+              return { question: `Найдите четвёртый член геометрической прогрессии: ${start}, ${start * ratio}, ${start * ratio * ratio}, ...`, correct: String(start * ratio * ratio * ratio), type: 'math' };
+            }
+          ];
+          const hard = [
+            () => {
+              const a1 = randomInt(1, 5);
+              const d = randomInt(2, 5);
+              const n = 6;
+              return { question: `Найдите сумму первых ${n} членов арифметической прогрессии, если a₁ = ${a1}, d = ${d}.`, correct: String((n * (2 * a1 + ((n - 1) * d))) / 2), type: 'math' };
+            }
+          ];
+          const olympiad = [
+            () => {
+              const start = randomInt(1, 4);
+              return { question: `Последовательность увеличивается каждый раз на 3. Если первый член равен ${start}, найдите седьмой член.`, correct: String(start + 18), type: 'math' };
+            }
+          ];
+          const pool = level === 'olympiad' ? olympiad : level === 'hard' ? hard : medium;
+          return pool[randomInt(0, pool.length - 1)]();
+        }
+      },
+      {
+        topic: 'stereometry',
+        label: 'Объёмы и тела',
+        gen: (level = 'medium') => {
+          const medium = [
+            () => {
+              const a = randomInt(2, 6);
+              const b = randomInt(3, 8);
+              const c = randomInt(2, 5);
+              return { question: `Найдите объём прямоугольного параллелепипеда с рёбрами ${a}, ${b} и ${c}.`, correct: String(a * b * c), type: 'math' };
+            },
+            () => {
+              const r = randomInt(2, 6);
+              const h = randomInt(3, 9);
+              return { question: `Найдите объём цилиндра, делённый на π, если радиус основания ${r}, а высота ${h}.`, correct: String(r * r * h), type: 'math' };
+            }
+          ];
+          const hard = [
+            () => {
+              const r = randomInt(2, 5);
+              const h = randomInt(1, 3) * 3;
+              return { question: `Найдите объём конуса, делённый на π, если радиус основания ${r}, а высота ${h}.`, correct: String((r * r * h) / 3), type: 'math' };
+            }
+          ];
+          const olympiad = [
+            () => {
+              const edge = randomInt(2, 6);
+              return { question: `Ребро куба равно ${edge}. Найдите площадь его полной поверхности.`, correct: String(6 * edge * edge), type: 'math' };
+            }
+          ];
+          const pool = level === 'olympiad' ? olympiad : level === 'hard' ? hard : medium;
+          return pool[randomInt(0, pool.length - 1)]();
+        }
+      }
+    ];
+  }
+
+  function getMainPracticeBank() {
+    const bank = [...getCuratedPracticeTopics()];
+
+    if (state.customTasks && state.customTasks.length > 0) {
+      state.customTasks.forEach(ct => {
+        const authorTag = ct.is_anonymous ? '' : ` (Автор: ${ct.author})`;
+        bank.push({
+          topic: 'custom',
+          label: `Задачи игроков${authorTag}`,
+          gen: () => ({ question: ct.task_text, correct: ct.answer, type: 'math' })
+        });
+      });
+    }
+
+    return bank;
+  }
+
   function getPracticeBank() {
     return [
       // 5 КЛАСС
@@ -1407,18 +1706,11 @@
   }
 
   function pickPracticeTask(filter, level = 'medium') {
-    const bank = getPracticeBank();
+    const bank = getMainPracticeBank();
     let pool = bank;
     
-    // Строгая логика: берем задачи только из выбранной темы
     if (filter !== 'all') {
-      const topicIndex = bank.findIndex(t => t.topic === filter);
-      if (topicIndex >= 0) {
-        pool = [bank[topicIndex]];
-      } else if (filter.startsWith('grade-')) {
-        const g = filter.split('-')[1];
-        pool = bank.filter(t => parseInt(t.grade) <= parseInt(g)); // Cumulative grade
-      }
+      pool = bank.filter(t => t.topic === filter);
     }
     if (!pool.length) pool = bank;
 
@@ -1684,49 +1976,22 @@
   function renderPracticeMode() {
     const el = $('#screen-practice');
     if (!el) return;
-    const bank = getPracticeBank();
-    const topicOptions = [...new Map(bank.map(item => [item.topic, item.label || item.topic])).entries()];
+    const topicOptions = [...new Map(getMainPracticeBank().map(item => [item.topic, item.label || item.topic])).entries()];
 
     el.innerHTML = `
       <div class="theory-container" style="max-height: 100vh; overflow-y: auto;">
-        <h1>📝 Практика (Все уровни)</h1>
-        <p class="theory-subtitle">Задачи формируются кумулятивно: выбранная тема + пройденный материал.</p>
+        <h1>📝 Практика</h1>
+        <p class="theory-subtitle">Подборка оригинальных школьных задач в классическом учебном стиле.</p>
         <div class="theory-topic-card" style="max-width:760px;margin:0 auto 14px; display:flex; gap:16px; flex-wrap:wrap;">
           
           <div style="flex:1; min-width:200px;">
             <label style="display:block;margin-bottom:8px;color:var(--text-secondary)">Тема задач</label>
             <select id="practice-filter" class="form-input">
               <option value="all">Все темы вперемешку</option>
-              <optgroup label="5 КЛАСС">
-                <option value="topic-arith">Натуральные числа и дроби</option>
-                <option value="topic-geom5">Наглядная геометрия</option>
-              </optgroup>
-              <optgroup label="6 КЛАСС">
-                <option value="topic-frac6">Отношения и пропорции</option>
-                <option value="topic-neg">Отрицательные числа</option>
-                <option value="topic-geom6">Геометрия и логика</option>
-              </optgroup>
-            <optgroup label="7 КЛАСС">
-              <option value="topic-alg7">Алгебра (Формулы, Функции)</option>
-              <option value="topic-geom7">Начала планиметрии (Треугольники)</option>
-            </optgroup>
-            <optgroup label="8 КЛАСС">
-              <option value="topic-alg8">Корни, Уравнения, Неравенства</option>
-              <option value="topic-geom8">Четырехугольники и Подобие</option>
-            </optgroup>
-            <optgroup label="9 КЛАСС">
-              <option value="topic-alg9">Прогрессии и Системы</option>
-              <option value="topic-geom9">Углы и Площади</option>
-            </optgroup>
-            <optgroup label="10 КЛАСС">
-              <option value="topic-alg10">Тригонометрия и функции</option>
-              <option value="topic-geom10">Стереометрия (Многогранники)</option>
-            </optgroup>
-            <optgroup label="11 КЛАСС">
-              <option value="topic-alg11">Логарифмы, Производная, Интеграл</option>
-              <option value="topic-geom11">Тела вращения и Векторы</option>
-              <option value="topic-complex">Комплексные числа</option>
-            </optgroup>
+              ${topicOptions.filter(([topic]) => topic !== 'custom').map(([topic, label]) => `
+                <option value="${topic}">${label}</option>
+              `).join('')}
+              ${topicOptions.some(([topic]) => topic === 'custom') ? '<option value="custom">Задачи игроков</option>' : ''}
           </select>
           <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
             <button class="btn btn-primary" id="practice-start-btn">Начать</button>
@@ -3289,16 +3554,15 @@
     state.marathon.streak = 0;
     state.marathon.history = [];
     
-    // Hide navbar for focus
+    navigateTo('practice');
     document.body.classList.add('in-game');
     
     nextMarathonProblem();
   }
 
   function nextMarathonProblem() {
-    const bank = getPracticeBank();
-    let taskGen = bank[randomInt(0, bank.length - 1)];
-    // Marathon is Hard/Olympiad by default
+    const bank = getMainPracticeBank().filter(item => item.topic !== 'custom');
+    const taskGen = bank[randomInt(0, bank.length - 1)];
     const level = state.marathon.streak > 5 ? 'olympiad' : (state.marathon.streak > 2 ? 'hard' : 'medium');
     let task = taskGen.gen(level);
     
@@ -4349,6 +4613,7 @@
     });
     $('#hero-marathon-btn')?.addEventListener('click', () => {
       renderMarathon();
+      navigateTo('practice');
     });
     $('#hero-practice-btn')?.addEventListener('click', () => {
       renderPracticeMode();

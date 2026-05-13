@@ -57,17 +57,17 @@ function generateProblem(difficulty) {
       a = Math.floor(Math.random() * 20) + 1;
       x = Math.floor(Math.random() * 20) + 1;
       b = a + x;
-      return { answer: x, expression: `x + ${a} = ${b}`, isAlgebra: true };
+      return { answer: x, expression: `Решите уравнение: x + ${a} = ${b}`, isAlgebra: true };
     } else if (type === 1) { // a - x = b
       a = Math.floor(Math.random() * 40) + 10;
       x = Math.floor(Math.random() * (a - 1)) + 1;
       b = a - x;
-      return { answer: x, expression: `${a} - x = ${b}`, isAlgebra: true };
+      return { answer: x, expression: `Решите уравнение: ${a} - x = ${b}`, isAlgebra: true };
     } else { // x * a = b
       a = Math.floor(Math.random() * 10) + 2;
       x = Math.floor(Math.random() * 12) + 1;
       b = a * x;
-      return { answer: x, expression: `x × ${a} = ${b}`, isAlgebra: true };
+      return { answer: x, expression: `Решите уравнение: x × ${a} = ${b}`, isAlgebra: true };
     }
   }
 
@@ -80,23 +80,23 @@ function generateProblem(difficulty) {
       a = Math.floor(Math.random() * 12) + 2;
       b = Math.floor(Math.random() * 12) + 2;
       answer = a * b;
-      expression = `S прям. ${a}×${b}`;
+      expression = `Найдите площадь прямоугольника со сторонами ${a} и ${b}.`;
     } else if (type === 1) { // Периметр прямоугольника P = 2(a+b)
       a = Math.floor(Math.random() * 10) + 2;
       b = Math.floor(Math.random() * 10) + 2;
       answer = 2 * (a + b);
-      expression = `P прям. ${a}×${b}`;
+      expression = `Найдите периметр прямоугольника со сторонами ${a} и ${b}.`;
     } else if (type === 2) { // Площадь треугольника S = a*h/2
       a = Math.floor(Math.random() * 10) + 2;
       const h = Math.floor(Math.random() * 10) + 2;
       // Убедимся что ответ целый
       const base = a * 2; // делаем основание чётным чтобы S было целым
       answer = (base * h) / 2;
-      expression = `S △ осн=${base} h=${h}`;
+      expression = `Найдите площадь треугольника с основанием ${base} и высотой ${h}.`;
     } else { // Площадь квадрата S = a²
       a = Math.floor(Math.random() * 12) + 2;
       answer = a * a;
-      expression = `S кв. стор.=${a}`;
+      expression = `Найдите площадь квадрата со стороной ${a}.`;
     }
     return { answer, expression, isGeometry: true };
   }
