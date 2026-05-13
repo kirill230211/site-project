@@ -4569,10 +4569,20 @@
       addMessage(val, 'user');
       input.value = '';
       
-      // Simulate typing delay
-      setTimeout(() => {
-        addMessage('Пока API не подключено, я не могу ответить на ваш запрос. Но скоро я поумнею! 🤖', 'bot');
-      }, 1000);
+      const loadingMsg = document.createElement('div');
+      loadingMsg.className = 'ai-msg ai-msg-bot';
+      loadingMsg.textContent = 'Печатает...';
+      messages.appendChild(loadingMsg);
+      messages.scrollTop = messages.scrollHeight;
+
+      socket.emit('ai-chat', { message: val }, (res) => {
+        messages.removeChild(loadingMsg);
+        if (res.ok) {
+          addMessage(res.reply, 'bot');
+        } else {
+          addMessage(`⚠️ ${res.error}`, 'bot');
+        }
+      });
     };
 
     sendBtn.addEventListener('click', handleSend);

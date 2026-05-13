@@ -1763,6 +1763,42 @@ io.on("connection", (socket) => {
       }, 1000);
     }, 4000);
   });
+
+  // ── AI Chat Integration ────
+  socket.on("ai-chat", async (data, callback) => {
+    try {
+      const response = await fetch("https://api.deepseek.com/chat/completions", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer sk-e4c702559ba0470fb7ef3bed2873630b"
+        },
+        body: JSON.stringify({
+          model: "deepseek-chat",
+          messages: [
+            { role: "system", content: "Ты дружелюбный ИИ-помощник по математике и физике на платформе SciDuel. Отвечай кратко, понятно и по делу. Ты общаешься со школьниками." },
+            { role: "user", content: data.message }
+          ]
+        })
+      });
+
+      const result = await response.json();
+      
+      if (response.ok && result.choices && result.choices.length > 0) {
+        callback({ ok: true, reply: result.choices[0].message.content });
+      } else {
+        console.error("DeepSeek API Error:", result);
+        if (result.error && result.error.message === "Insufficient Balance") {
+          callback({ ok: false, error: "На балансе API ключа DeepSeek закончились средства. Пожалуйста, пополните баланс!" });
+        } else {
+          callback({ ok: false, error: "Ошибка при обращении к нейросети." });
+        }
+      }
+    } catch (err) {
+      console.error("AI Chat Error:", err);
+      callback({ ok: false, error: "Внутренняя ошибка сервера при обращении к ИИ." });
+    }
+  });
 });
 
 function startGame(roomCode) {
