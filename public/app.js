@@ -6,6 +6,9 @@
 (function () {
   'use strict';
 
+  const $ = document.querySelector.bind(document);
+  const $$ = document.querySelectorAll.bind(document);
+
   console.log('🚀 SciDuel Client Initializing...');
 
   // ──── Socket.io connection ────
